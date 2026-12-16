@@ -51,6 +51,26 @@ The application presents:
   - main image selection,
   - physical file deletion.
 
+## Screenshots
+
+### Home page
+
+![Home page](Screenshots/home.png)
+
+### Machine categories
+
+![Machine categories](Screenshots/machine-categories.png)
+
+### On a phone
+
+![On a phone](Screenshots/mobile.png)
+
+### Admin panel
+
+The list of machines, where the company edits its own offer.
+
+![Admin panel](Screenshots/admin-panel.png)
+
 ## Front-end
 
 The public pages load **no third-party CSS or JavaScript**. Bootstrap and Font
