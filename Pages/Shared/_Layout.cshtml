@@ -25,6 +25,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>document.documentElement.classList.add("js");</script>
 
+    @* Google tag. Production only, so local runs stay out of the statistics. *@
+    <environment include="Production">
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5SBJMLW4"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+        </script>
+    </environment>
+
     <title>@ViewData["Title"]</title>
     <meta name="description" content="@ViewData["Description"]">
     <meta name="keywords" content="@ViewData["Keywords"]">
