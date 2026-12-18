@@ -12,6 +12,9 @@ builder.Services.AddRazorPages(options =>
 });
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddMemoryCache();
+// The default status is 307 (temporary), which keeps the http:// address in
+// Google's index. Hosts other than gamex-olkusz.pl still pass through here.
+builder.Services.AddHttpsRedirection(options => options.RedirectStatusCode = StatusCodes.Status301MovedPermanently);
 // No base policy. It covered every request, static files and the contact form
 // included, which caused two real problems:
 //   * CSS and JS already carry their own cache headers from MapStaticAssets, and
@@ -55,6 +58,34 @@ if (!app.Environment.IsDevelopment())
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+// One permanent hop to the canonical address. Search Console listed the http://
+// and www. variants as separate pages: www answered 200 with only a canonical
+// tag, and http answered a temporary 307, which tells Google to keep the old URL.
+// A 301 straight to https://gamex-olkusz.pl merges them all into one page.
+app.Use(async (context, next) =>
+{
+    var request = context.Request;
+    var host = request.Host.Host;
+    var isWww = host.Equals("www." + SiteUrls.Host, StringComparison.OrdinalIgnoreCase);
+    var isPlainHttp = !request.IsHttps && host.Equals(SiteUrls.Host, StringComparison.OrdinalIgnoreCase);
+
+    // Addresses of the previous version of the site that Google still requests.
+    var legacyTarget = SiteUrls.LegacyRedirect(request.Path.Value);
+
+    if (isWww || isPlainHttp || legacyTarget is not null)
+    {
+        var target = legacyTarget is not null
+            ? SiteUrls.BaseUrl + legacyTarget
+            : SiteUrls.BaseUrl + request.PathBase + request.Path + request.QueryString;
+
+        context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+        context.Response.Headers.Location = target;
+        return;
+    }
+
+    await next();
+});
 
 app.UseHttpsRedirection();
 

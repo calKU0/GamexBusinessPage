@@ -94,6 +94,32 @@
                             <a asp-page="/Offer/Services/Services">usług drogowych</a>.
                         </p>
                     </div>
+
+                    @if (Model.ShowHdsSection)
+                    {
+                        <div class="machine-detail-card mt-4" id="uslugi-hds">
+                            <h2>Usługi HDS: rozładunek i podnoszenie żurawiem</h2>
+                            <p class="section-text">
+                                HDS to żuraw zamontowany na samochodzie. Przywozimy materiał i od razu go rozładowujemy,
+                                więc na budowie nie trzeba czekać na wózek widłowy ani ściągać ładowarki. Palety z kostką
+                                i bloczkami, kręgi i studnie betonowe, krawężniki, przepusty, zbrojenie czy szalunki
+                                odkładamy tam, gdzie mają leżeć, także za ogrodzeniem albo po drugiej stronie wykopu.
+                            </p>
+                            <p class="section-text">
+                                Przy wycenie zapytamy o dwie rzeczy: ile waży najcięższy element i jak daleko od miejsca,
+                                w którym stanie auto, ma trafić. Im dalej, tym mniej żuraw podniesie, więc lepiej ustalić
+                                to przez telefon, niż przekonać się na miejscu. Jeśli trzeba tylko coś przestawić albo
+                                podnieść na budowie, bez przewozu, też zadzwoń. Powiemy, czy HDS się do tego nada.
+                            </p>
+                            <p class="section-text mb-0">
+                                Gdy ładunek jest cięższy albo trzeba go podać wysoko, na strop czy dach, lepiej sprawdzi się
+                                nasza obrotowa ładowarka teleskopowa
+                                <a asp-page="/Offer/MachineRental/Details" asp-route-slug="manitou-mrt-2260">Manitou MRT 2260</a>
+                                z wciągarką: do 6 t udźwigu i 21 m wysokości podnoszenia. Na budowie pracuje jak mały dźwig,
+                                a z koszem także jak podnośnik do prac na wysokości.
+                            </p>
+                        </div>
+                    }
                 </section>
             </div>
         </div>

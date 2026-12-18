@@ -31,6 +31,9 @@ namespace GamexBusinessPage.Pages.MachineRental
 
         public string? SelectedCategoryName { get; private set; }
 
+        /// <summary>The category after "wynajem", e.g. "koparek"; null if unknown.</summary>
+        public string? SelectedCategoryRentalPhrase { get; private set; }
+
         public IReadOnlyList<MachineCategory> FilteredCategories { get; private set; } = Array.Empty<MachineCategory>();
 
         public void OnGet(string? category)
@@ -60,14 +63,22 @@ namespace GamexBusinessPage.Pages.MachineRental
 
             if (selectedCategory is not null)
             {
-                ViewData["Title"] = $"Wynajem: {SelectedCategoryName} | Wypożyczalnia maszyn GAMEX Olkusz";
-                ViewData["Description"] = $"{SelectedCategoryName} do wynajęcia z operatorem – GAMEX Olkusz. Dostępne maszyny: {Machines.Count}. Transport na budowę własnym sprzętem. Woj. małopolskie, śląskie i świętokrzyskie.";
+                SelectedCategoryRentalPhrase = MachineCategoryPhrases.RentalPhrase(selectedCategory.Key);
+
+                // "Wynajem koparek z operatorem – Olkusz" matches what people search
+                // for ("wynajem koparki olkusz"); the old "Wynajem: Koparki" did not.
+                ViewData["Title"] = SelectedCategoryRentalPhrase is null
+                    ? $"Wynajem: {SelectedCategoryName} | Wypożyczalnia maszyn GAMEX Olkusz"
+                    : $"Wynajem {SelectedCategoryRentalPhrase} z operatorem – Olkusz | GAMEX";
+                ViewData["Description"] = SelectedCategoryRentalPhrase is null
+                    ? $"{SelectedCategoryName} do wynajęcia z operatorem – GAMEX Olkusz. Dostępne maszyny: {Machines.Count}. Transport na budowę własnym sprzętem. Woj. małopolskie, śląskie i świętokrzyskie."
+                    : $"Wynajem {SelectedCategoryRentalPhrase} z operatorem – GAMEX Olkusz. Dostępne maszyny: {Machines.Count}. Dowóz na budowę własnym transportem. Olkusz, Małopolska, Śląsk, Świętokrzyskie.";
                 ViewData["Keywords"] = $"wynajem {SelectedCategoryName!.ToLowerInvariant()}, wypożyczalnia maszyn budowlanych, GAMEX Olkusz, Małopolska, Śląsk, Świętokrzyskie";
                 ViewData["CanonicalUrl"] = $"{listUrl}?category={Uri.EscapeDataString(selectedCategory.Key)}";
             }
             else
             {
-                ViewData["Title"] = "Wypożyczalnia maszyn budowlanych – koparki, ładowarki, walce | GAMEX Olkusz";
+                ViewData["Title"] = "Wypożyczalnia maszyn budowlanych Olkusz – koparki, walce | GAMEX";
                 ViewData["Description"] = "Wynajem maszyn budowlanych z operatorem: koparki, minikoparki, walce, rozkładarki asfaltu i frezarki. Transport na budowę. Małopolska, Śląsk, Świętokrzyskie.";
                 ViewData["Keywords"] = "wypożyczalnia maszyn budowlanych, wynajem koparki, wynajem minikoparki, wynajem walca, wynajem ładowarki, sprzęt budowlany, GAMEX Olkusz, Małopolska, Śląsk, Świętokrzyskie";
                 ViewData["CanonicalUrl"] = listUrl;
@@ -122,56 +133,17 @@ namespace GamexBusinessPage.Pages.MachineRental
                 {
                     var machineUrl = $"{baseUrl}{Url.RouteUrl(new { page = "/Offer/MachineRental/Details", slug = machine.Slug })}";
 
-                    var productSchema = new Dictionary<string, object?>
-                    {
-                        ["@type"] = "Product",
-                        ["name"] = machine.DisplayName,
-                        ["url"] = machineUrl,
-                        ["description"] = $"{machine.DisplayName} do wynajęcia z operatorem. Rozliczenie godzinowe, dowóz na budowę własnym transportem. {machine.RentalOptions}".Trim(),
-                        ["image"] = string.IsNullOrWhiteSpace(machine.MainImagePath) ? $"{baseUrl}/images/machines/default-machine.webp" : $"{baseUrl}{machine.MainImagePath}",
-                        ["brand"] = string.IsNullOrWhiteSpace(machine.Brand)
-                            ? null
-                            : new Dictionary<string, object?>
-                            {
-                                ["@type"] = "Brand",
-                                ["name"] = string.IsNullOrWhiteSpace(machine.Brand) ? "Gamex" : machine.Brand
-                            },
-                        ["category"] = machine.CategoryDisplayName,
-                        ["offers"] = new Dictionary<string, object?>
-                        {
-                            ["@type"] = "Offer",
-                            ["url"] = machineUrl,
-                            ["priceCurrency"] = "PLN",
-                            ["price"] = "0",
-                            ["priceSpecification"] = new Dictionary<string, object?>
-                            {
-                                ["@type"] = "UnitPriceSpecification",
-                                ["priceCurrency"] = "PLN",
-                                ["description"] = "Stawka godzinowa lub dobowa ustalana indywidualnie – wycena bezpłatna",
-                                ["referenceQuantity"] = new Dictionary<string, object?>
-                                {
-                                    ["@type"] = "QuantitativeValue",
-                                    ["value"] = "1",
-                                    ["unitCode"] = "HUR"
-                                }
-                            },
-                            ["availability"] = "https://schema.org/InStock",
-                            ["itemCondition"] = "https://schema.org/UsedCondition",
-                            ["businessFunction"] = "http://purl.org/goodrelations/v1#LeaseOut",
-                            ["seller"] = new Dictionary<string, object?>
-                            {
-                                ["@id"] = localBusiness["@id"]
-                            }
-                        }
-                    };
-
-                    //SchemaFactory.ApplyRating(productSchema, "4.0", 6);
+                    var rentalSchema = SchemaFactory.BuildMachineRentalService(
+                        machine,
+                        machineUrl,
+                        $"{machine.DisplayName} do wynajęcia z operatorem. Rozliczenie godzinowe, dowóz na budowę własnym transportem. {machine.RentalOptions}".Trim(),
+                        localBusiness["@id"]);
 
                     return new Dictionary<string, object?>
                     {
                         ["@type"] = "ListItem",
                         ["position"] = index + 1,
-                        ["item"] = productSchema
+                        ["item"] = rentalSchema
                     };
                 }).ToArray()
             };

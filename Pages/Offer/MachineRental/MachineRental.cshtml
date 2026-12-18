@@ -15,11 +15,18 @@
             <p class="eyebrow">Park maszynowy</p>
             @if (Model.SelectedCategoryName is not null)
             {
-                <h1>Wynajem: <span>@Model.SelectedCategoryName</span></h1>
+                @if (Model.SelectedCategoryRentalPhrase is not null)
+                {
+                    <h1>Wynajem <span>@Model.SelectedCategoryRentalPhrase</span> z operatorem</h1>
+                }
+                else
+                {
+                    <h1>Wynajem: <span>@Model.SelectedCategoryName</span></h1>
+                }
                 <p class="lead">
-                    @Model.SelectedCategoryName do wynajęcia z operatorem. Niżej konkretne modele
-                    z rocznikiem, masą i wyposażeniem. Sprzęt dowozimy własną naczepą – Małopolska,
-                    Śląsk, Świętokrzyskie.
+                    @Model.SelectedCategoryName do wynajęcia z operatorem z bazy pod Olkuszem. Niżej konkretne
+                    modele z rocznikiem, masą i wyposażeniem. Sprzęt dowozimy własną naczepą – Olkusz i okolice,
+                    Małopolska, Śląsk, Świętokrzyskie.
                 </p>
             }
             else

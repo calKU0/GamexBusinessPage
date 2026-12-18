@@ -71,9 +71,12 @@ public class DetailsModel : PageModel
         // When a machine carries its own description, its first sentence becomes the
         // meta description, so every card gets unique copy rather than a variant of
         // the same template.
-        var firstSentence = string.IsNullOrWhiteSpace(Machine.Description)
+        // Only the lead paragraph, so a one-sentence lead does not run on into the
+        // next paragraph.
+        var lead = Machine.DescriptionParagraphs.FirstOrDefault();
+        var firstSentence = string.IsNullOrWhiteSpace(lead)
             ? null
-            : Machine.Description.Split(". ", StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim().TrimEnd('.');
+            : lead.Split(". ", StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim().TrimEnd('.');
 
         var prefix = $"{Machine.DisplayName} na wynajem z operatorem. ";
         const string suffix = " GAMEX Olkusz.";
@@ -105,7 +108,9 @@ public class DetailsModel : PageModel
 
         var localBusiness = SchemaFactory.GetLocalBusinessSchema(baseUrl);
 
-        var detailsUrl = $"{baseUrl}{Url.Page("/oferta/wypozyczenie-maszyn", new { slug = Machine.Slug })}";
+        // Url.Page with a routed URL returns null, which left this as the home page
+        // address in the breadcrumb and the offer.
+        var detailsUrl = $"{baseUrl}/oferta/wypozyczenie-maszyn/{Machine.Slug}";
 
         var breadcrumbSchema = new Dictionary<string, object?>
         {
@@ -143,51 +148,14 @@ public class DetailsModel : PageModel
             }
         };
 
-        var machineSchema = new Dictionary<string, object?>
-        {
-            ["@type"] = "Product",
-            ["offers"] = new Dictionary<string, object?>
-            {
-                ["@type"] = "Offer",
-                ["url"] = detailsUrl,
-                ["priceCurrency"] = "PLN",
-                // Stawki ustalamy indywidualnie. Kwota "0" z opisem to zalecany przez Google
-                // zapis "cena na zapytanie" - podanie zmyslonej ceny grozi kara za dane strukturalne.
-                ["price"] = "0",
-                ["itemCondition"] = "https://schema.org/UsedCondition",
-                ["availability"] = "https://schema.org/InStock",
-                ["priceSpecification"] = new Dictionary<string, object?>
-                {
-                    ["@type"] = "UnitPriceSpecification",
-                    ["priceCurrency"] = "PLN",
-                    ["description"] = "Stawka godzinowa lub dobowa ustalana indywidualnie – wycena bezpłatna",
-                    ["referenceQuantity"] = new Dictionary<string, object?>
-                    {
-                        ["@type"] = "QuantitativeValue",
-                        ["value"] = "1",
-                        ["unitCode"] = "HUR"
-                    }
-                },
-                ["seller"] = new Dictionary<string, object?>
-                {
-                    ["@id"] = localBusiness["@id"]
-                },
-                ["businessFunction"] = "http://purl.org/goodrelations/v1#LeaseOut"
-            },
-            ["name"] = Machine.DisplayName,
-            // Opis maszyny, jesli istnieje, jest znacznie lepszym sygnalem niz szablon.
-            ["description"] = string.IsNullOrWhiteSpace(Machine.Description)
+        // Opis maszyny, jesli istnieje, jest znacznie lepszym sygnalem niz szablon.
+        var machineSchema = SchemaFactory.BuildMachineRentalService(
+            Machine,
+            detailsUrl,
+            string.IsNullOrWhiteSpace(Machine.Description)
                 ? $"{Machine.DisplayName} do wynajęcia z operatorem. Rozliczenie godzinowe, dowóz na budowę własnym transportem. {Machine.RentalOptions}".Trim()
                 : Machine.Description,
-            ["image"] = string.IsNullOrWhiteSpace(Machine.MainImagePath) ? $"{baseUrl}/images/machines/default-machine.webp" : $"{baseUrl}{Machine.MainImagePath}",
-            ["brand"] = string.IsNullOrWhiteSpace(Machine.Brand)
-                ? null
-            : new Dictionary<string, object?> { ["@type"] = "Brand", ["name"] = Machine.Brand },
-            ["url"] = detailsUrl,
-            ["category"] = Machine.CategoryDisplayName
-        };
-
-        SchemaFactory.ApplyRating(machineSchema, "4.0", 6);
+            localBusiness["@id"]);
 
         var schemaGraph = new Dictionary<string, object?>
         {

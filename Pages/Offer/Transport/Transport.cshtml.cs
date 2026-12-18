@@ -25,6 +25,12 @@ public class TransportModel : PageModel
 
     public string? SelectedCategoryKey { get; private set; }
 
+    /// <summary>
+    /// The HDS section answers searches such as "usługi dźwigowe olkusz", so it
+    /// shows on the full listing and on the HDS category, not on the others.
+    /// </summary>
+    public bool ShowHdsSection { get; private set; }
+
     public IReadOnlyList<CategoryLinkItem> CategoryLinks { get; private set; } = Array.Empty<CategoryLinkItem>();
 
     public string? SchemaJson { get; private set; }
@@ -47,7 +53,17 @@ public class TransportModel : PageModel
         const string listUrl = "https://gamex-olkusz.pl/oferta/transport";
         ViewData["MarkdownUrl"] = SiteMarkdown.MarkdownUrlFor(SiteMarkdown.TransportPath);
 
-        if (selected is not null)
+        var isHds = selected?.Key.Contains("HDS", StringComparison.OrdinalIgnoreCase) == true;
+        ShowHdsSection = selected is null || isHds;
+
+        if (isHds)
+        {
+            ViewData["Title"] = "Usługi HDS – transport z rozładunkiem żurawiem, Olkusz | GAMEX";
+            ViewData["Description"] = "Transport z rozładunkiem HDS: palety, kręgi, studnie, krawężniki i stal odkładamy żurawiem tam, gdzie mają leżeć. GAMEX Olkusz – Małopolska, Śląsk, Świętokrzyskie.";
+            ViewData["Keywords"] = "usługi HDS Olkusz, transport z HDS, rozładunek HDS, żuraw na samochodzie, usługi dźwigowe Olkusz, GAMEX";
+            ViewData["CanonicalUrl"] = $"{listUrl}?category={Uri.EscapeDataString(selected!.Key)}";
+        }
+        else if (selected is not null)
         {
             ViewData["Title"] = $"{selected.DisplayName} – transport | GAMEX Olkusz";
             ViewData["Description"] = $"{selected.DisplayName} – GAMEX Olkusz. Własny tabor, realizacja na terenie województwa małopolskiego, śląskiego i świętokrzyskiego.";
@@ -56,8 +72,8 @@ public class TransportModel : PageModel
         }
         else
         {
-            ViewData["Title"] = "Transport kruszyw i maszyn budowlanych – HDS, laweta | GAMEX Olkusz";
-            ViewData["Description"] = "Oferujemy transport kruszyw, piasku oraz przewóz maszyn budowlanych lawetą i HDS. Szybka realizacja na terenie województwa małopolskiego, śląskiego i świętokrzyskiego.";
+            ViewData["Title"] = "Transport kruszyw, laweta i usługi HDS – Olkusz | GAMEX";
+            ViewData["Description"] = "Transport kruszyw i ziemi, przewóz maszyn naczepą niskopodwoziową i lawetą oraz usługi HDS: rozładunek i podnoszenie żurawiem. GAMEX Olkusz, Małopolska i Śląsk.";
             ViewData["Keywords"] = "Gamex, Olkusz, transport materiałów, transport maszyn, HDS, laweta, niskopodwoziowy, wywrotka, Małopolska";
             ViewData["CanonicalUrl"] = listUrl;
         }
@@ -123,7 +139,6 @@ public class TransportModel : PageModel
                         ["serviceType"] = "Transport materiałów i maszyn"
                     };
 
-                    // SchemaFactory.ApplyRating(transportServiceItem, "4.0", 6);
 
                     return new Dictionary<string, object?>
                     {

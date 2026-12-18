@@ -1,3 +1,5 @@
+using GamexBusinessPage.Models;
+
 namespace GamexBusinessPage.Services
 {
     public static class SchemaFactory
@@ -146,15 +148,44 @@ namespace GamexBusinessPage.Services
             };
         }
 
-        public static void ApplyRating(Dictionary<string, object?> target, string ratingValue, int reviewCount)
+        /// <summary>
+        /// A machine as a rental service. It used to be a Product with a fixed
+        /// 4.0/5 rating and a price of 0: Google showed those stars as a review
+        /// snippet although no review appears on the page, which breaks its
+        /// structured data rules, and a price of 0 can be shown as "free".
+        /// Service has no rich result of its own, so it carries the facts without
+        /// promising anything the page does not show.
+        /// </summary>
+        public static Dictionary<string, object?> BuildMachineRentalService(
+            MachineItem machine, string url, string description, object? providerId)
         {
-            target["aggregateRating"] = new Dictionary<string, object?>
+            const string baseUrl = SiteUrls.BaseUrl;
+
+            return new Dictionary<string, object?>
             {
-                ["@type"] = "AggregateRating",
-                ["ratingValue"] = ratingValue,
-                ["reviewCount"] = reviewCount,
-                ["bestRating"] = "5",
-                ["worstRating"] = "1"
+                ["@type"] = "Service",
+                ["name"] = $"Wynajem {machine.DisplayName} z operatorem",
+                ["serviceType"] = $"Wynajem maszyn budowlanych – {machine.CategoryDisplayName}",
+                ["url"] = url,
+                ["description"] = description,
+                ["image"] = string.IsNullOrWhiteSpace(machine.MainImagePath)
+                    ? $"{baseUrl}/images/machines/default-machine.webp"
+                    : $"{baseUrl}{machine.MainImagePath}",
+                ["category"] = machine.CategoryDisplayName,
+                ["provider"] = new Dictionary<string, object?> { ["@id"] = providerId },
+                ["areaServed"] = new[] { "województwo małopolskie", "województwo śląskie", "województwo świętokrzyskie" },
+                ["brand"] = string.IsNullOrWhiteSpace(machine.Brand)
+                    ? null
+                    : new Dictionary<string, object?> { ["@type"] = "Brand", ["name"] = machine.Brand },
+                ["offers"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "Offer",
+                    ["url"] = url,
+                    ["businessFunction"] = "http://purl.org/goodrelations/v1#LeaseOut",
+                    ["availability"] = "https://schema.org/InStock",
+                    ["description"] = "Stawka godzinowa lub dobowa ustalana indywidualnie – wycena bezpłatna",
+                    ["seller"] = new Dictionary<string, object?> { ["@id"] = providerId }
+                }
             };
         }
     }

@@ -132,7 +132,6 @@ namespace GamexBusinessPage.Pages.Services
                             }
                         };
 
-                        //SchemaFactory.ApplyRating(serviceItem, "4.0", 6);
 
                         return new Dictionary<string, object?>
                         {

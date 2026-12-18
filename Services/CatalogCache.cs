@@ -33,22 +33,22 @@ public sealed class CatalogCache
 
     public MachineCatalog GetMachineCatalog()
     {
-        return GetOrCreate(MachineCatalogCacheKey, () => MachineCatalog.Load(_environment.ContentRootPath));
+        return GetOrCreate(MachineCatalogCacheKey, "Data/machines.json", () => MachineCatalog.Load(_environment.ContentRootPath));
     }
 
     public ServiceCatalog GetServiceCatalog()
     {
-        return GetOrCreate(ServiceCatalogCacheKey, () => ServiceCatalog.Load(_environment.ContentRootPath));
+        return GetOrCreate(ServiceCatalogCacheKey, "Data/services.json", () => ServiceCatalog.Load(_environment.ContentRootPath));
     }
 
     public TransportCatalog GetTransportCatalog()
     {
-        return GetOrCreate(TransportCatalogCacheKey, () => TransportCatalog.Load(_environment.ContentRootPath));
+        return GetOrCreate(TransportCatalogCacheKey, "Data/transport.json", () => TransportCatalog.Load(_environment.ContentRootPath));
     }
 
     public IReadOnlyList<Manufacturer> GetManufacturers()
     {
-        return GetOrCreate<IReadOnlyList<Manufacturer>>(ManufacturersCacheKey, () => ManufacturerList.Load(_environment.ContentRootPath));
+        return GetOrCreate<IReadOnlyList<Manufacturer>>(ManufacturersCacheKey, "Data/" + ManufacturerList.FileName, () => ManufacturerList.Load(_environment.ContentRootPath));
     }
 
     public void ClearMachineCatalog()
@@ -79,11 +79,25 @@ public sealed class CatalogCache
         _outputCache.EvictByTagAsync(PageTag, CancellationToken.None).AsTask().GetAwaiter().GetResult();
     }
 
-    private T GetOrCreate<T>(string cacheKey, Func<T> factory)
+    private T GetOrCreate<T>(string cacheKey, string dataFile, Func<T> factory)
     {
         return _cache.GetOrCreate(cacheKey, entry =>
         {
             entry.SetSlidingExpiration(CacheSlidingExpiration);
+
+            // Data/ is not part of the deployment: it changes on the server, through
+            // the admin panel or a file uploaded over FTP. Watching the file makes
+            // an FTP upload show up straight away too. With steady traffic the
+            // sliding expiration alone would keep the old catalog until a restart.
+            entry.AddExpirationToken(_environment.ContentRootFileProvider.Watch(dataFile));
+            entry.RegisterPostEvictionCallback((_, _, reason, _) =>
+            {
+                if (reason == EvictionReason.TokenExpired)
+                {
+                    _outputCache.EvictByTagAsync(PageTag, CancellationToken.None).AsTask().GetAwaiter().GetResult();
+                }
+            });
+
             return factory();
         })!;
     }

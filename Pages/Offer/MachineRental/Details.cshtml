@@ -4,6 +4,7 @@
 @{
     var machine = Model.Machine!;
     var images = machine.OrderedImages;
+    var descriptionParagraphs = machine.DescriptionParagraphs;
 }
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
@@ -21,9 +22,9 @@
                 <header class="machine-details-header">
                     <p class="machine-card-category">@machine.CategoryDisplayName</p>
                     <h1 class="display-6 fw-bold">@machine.DisplayName</h1>
-                    @if (!string.IsNullOrWhiteSpace(machine.Description))
+                    @if (descriptionParagraphs.Count > 0)
                     {
-                        <p class="machine-lead">@machine.Description</p>
+                        <p class="machine-lead">@descriptionParagraphs[0]</p>
                     }
                 </header>
 
@@ -139,6 +140,17 @@
                         }
                     </div>
                 </div>
+
+                @if (descriptionParagraphs.Count > 1)
+                {
+                    <section class="machine-section machine-about">
+                        <h2 class="h4">O maszynie</h2>
+                        @foreach (var paragraph in descriptionParagraphs.Skip(1))
+                        {
+                            <p>@paragraph</p>
+                        }
+                    </section>
+                }
 
                 @if (!string.IsNullOrWhiteSpace(machine.RentalOptions))
                 {

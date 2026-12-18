@@ -147,6 +147,20 @@ public sealed class MachineItem
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
+    /// <summary>
+    /// The description split on blank lines. The first paragraph is the lead
+    /// under the heading, the rest make up the "O maszynie" section.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> DescriptionParagraphs =>
+        string.IsNullOrWhiteSpace(Description)
+            ? Array.Empty<string>()
+            : Description
+                .Replace("\r\n", "\n")
+                .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(paragraph => paragraph.Replace('\n', ' '))
+                .ToList();
+
     [JsonPropertyName("rental_options")]
     public string? RentalOptions { get; set; }
 
