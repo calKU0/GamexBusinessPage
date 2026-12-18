@@ -1,19 +1,42 @@
 using GamexBusinessPage.Models;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace GamexBusinessPage.Services;
 
+/// <summary>
+/// Turns images uploaded in the admin panel into WebP files under wwwroot/images.
+/// Built on SkiaSharp (MIT). It replaced ImageSharp, whose patched versions
+/// (3.2 and later) refuse to build in Release without a Six Labors license key.
+/// </summary>
 public class ImageService
 {
     private const string LogoFolder = "producenci";
     private const int LogoMaxWidth = 600;
     private const int LogoMaxHeight = 200;
 
+    // Photos wider than this are scaled down; the widest layout shows them at
+    // about this size.
+    private const int PhotoMaxWidth = 1920;
+    private const int PhotoQuality = 85;
+
+    // Larger images are refused before any pixel is decoded. A small file can
+    // declare enormous dimensions and exhaust memory; real photos from phones
+    // and cameras stay well below 100 megapixels.
+    private const long MaxPixels = 100_000_000;
+
     // Pixels at or below this alpha count as background when trimming a logo.
     private const byte VisibleAlpha = 10;
+
+    // Formats are recognised by their content, not by the file extension, and
+    // anything else is refused.
+    private static readonly HashSet<SKEncodedImageFormat> AcceptedFormats =
+    [
+        SKEncodedImageFormat.Jpeg,
+        SKEncodedImageFormat.Png,
+        SKEncodedImageFormat.Gif,
+        SKEncodedImageFormat.Bmp,
+        SKEncodedImageFormat.Webp,
+    ];
 
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<ImageService> _logger;
@@ -62,7 +85,7 @@ public class ImageService
                 return false;
 
             var fullPath = Path.Combine(_environment.WebRootPath, imagePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-            
+
             if (File.Exists(fullPath))
             {
                 File.Delete(fullPath);
@@ -109,8 +132,12 @@ public class ImageService
 
         try
         {
-            using var image = await Image.LoadAsync<Rgba32>(file.OpenReadStream());
-            if (!PrepareLogo(image))
+            using var decoded = await DecodeAsync(file, maxWidth: null);
+            if (decoded is null)
+                return null;
+
+            using var logo = PrepareLogo(decoded);
+            if (logo is null)
                 return null;
 
             var targetDirectory = Path.Combine(_environment.WebRootPath, "images", LogoFolder);
@@ -121,10 +148,11 @@ public class ImageService
             var fileName = $"{(stem.Length > 0 ? stem : "logo")}-{Guid.NewGuid():N}.webp";
 
             // Lossless: logos are flat shapes with hard edges, and small either way.
-            await image.SaveAsync(Path.Combine(targetDirectory, fileName), new WebpEncoder { FileFormat = WebpFileFormatType.Lossless });
+            await SaveWebpAsync(logo, Path.Combine(targetDirectory, fileName),
+                new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 100));
 
             _logger.LogInformation("Processed and saved logo: {FileName} -> {SavedName}", file.FileName, fileName);
-            return new SavedLogo($"/images/{LogoFolder}/{fileName}", image.Width, image.Height);
+            return new SavedLogo($"/images/{LogoFolder}/{fileName}", logo.Width, logo.Height);
         }
         catch (Exception ex)
         {
@@ -138,147 +166,270 @@ public class ImageService
     /// shape, in the text colour (a CSS mask), so the result is that shape alone:
     /// a logo uploaded on a white background has the white made transparent, the
     /// colour is dropped, the empty margin trimmed, and the size capped at
-    /// 600 x 200 px. Returns false when nothing visible is left.
+    /// 600 x 200 px. Returns a new bitmap, or null when nothing visible is left.
+    /// The source must be RGBA 8888 with premultiplied alpha, as DecodeAsync makes it.
     /// </summary>
-    public static bool PrepareLogo(Image<Rgba32> image)
+    public static SKBitmap? PrepareLogo(SKBitmap source)
     {
-        if (IsFullyOpaque(image))
+        using var shape = source.Copy();
+        var pixels = shape.GetPixelSpan();
+
+        // Only the alpha channel is ever drawn, so the colour becomes black: it
+        // would otherwise be most of the file, JPEG noise and all. Black with any
+        // alpha is also valid premultiplied colour, so the bitmap stays consistent.
+        var whiteToTransparent = IsFullyOpaque(pixels);
+        for (var i = 0; i < pixels.Length; i += 4)
         {
-            MakeWhiteTransparent(image);
+            if (whiteToTransparent)
+            {
+                // Opacity follows the distance from white: near-white, JPEG noise
+                // included, becomes fully transparent, anything clearly darker
+                // stays solid, and the band in between keeps anti-aliased edges
+                // smooth. The pixels are opaque, so their colour is not premultiplied.
+                var distance = 255 - Math.Min(pixels[i], Math.Min(pixels[i + 1], pixels[i + 2]));
+                pixels[i + 3] = (byte)Math.Clamp((distance - 16) * 3, 0, 255);
+            }
+
+            pixels[i] = 0;
+            pixels[i + 1] = 0;
+            pixels[i + 2] = 0;
         }
 
-        KeepShapeOnly(image);
-
-        var bounds = FindVisibleBounds(image);
+        var bounds = FindVisibleBounds(pixels, shape.Width, shape.Height, shape.RowBytes);
         if (bounds is null)
         {
-            return false;
+            return null;
         }
 
-        image.Mutate(x => x.Crop(bounds.Value));
-
-        if (image.Width > LogoMaxWidth || image.Height > LogoMaxHeight)
+        using var cropped = new SKBitmap();
+        if (!shape.ExtractSubset(cropped, bounds.Value))
         {
-            image.Mutate(x => x.Resize(new ResizeOptions
+            return null;
+        }
+
+        var scale = Math.Min(1.0, Math.Min((double)LogoMaxWidth / cropped.Width, (double)LogoMaxHeight / cropped.Height));
+        if (scale >= 1.0)
+        {
+            return cropped.Copy();
+        }
+
+        var width = Math.Max(1, (int)Math.Round(cropped.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(cropped.Height * scale));
+        return Downscale(cropped, width, height);
+    }
+
+    private static bool IsFullyOpaque(ReadOnlySpan<byte> pixels)
+    {
+        for (var i = 3; i < pixels.Length; i += 4)
+        {
+            if (pixels[i] < 250)
             {
-                Mode = ResizeMode.Max,
-                Size = new Size(LogoMaxWidth, LogoMaxHeight)
-            }));
+                return false;
+            }
         }
 
         return true;
     }
 
-    private static bool IsFullyOpaque(Image<Rgba32> image)
-    {
-        var opaque = true;
-        image.ProcessPixelRows(accessor =>
-        {
-            for (var y = 0; y < accessor.Height && opaque; y++)
-            {
-                foreach (var pixel in accessor.GetRowSpan(y))
-                {
-                    if (pixel.A < 250)
-                    {
-                        opaque = false;
-                        break;
-                    }
-                }
-            }
-        });
-
-        return opaque;
-    }
-
-    // Opacity follows the distance from white: near-white, JPEG noise included,
-    // becomes fully transparent, anything clearly darker stays solid, and the
-    // band in between keeps anti-aliased edges smooth.
-    private static void MakeWhiteTransparent(Image<Rgba32> image)
-    {
-        image.ProcessPixelRows(accessor =>
-        {
-            for (var y = 0; y < accessor.Height; y++)
-            {
-                foreach (ref var pixel in accessor.GetRowSpan(y))
-                {
-                    var distance = 255 - Math.Min(pixel.R, Math.Min(pixel.G, pixel.B));
-                    pixel.A = (byte)Math.Clamp((distance - 16) * 3, 0, 255);
-                }
-            }
-        });
-    }
-
-    // Only the alpha channel is ever drawn, so colour is dropped; it would
-    // otherwise be most of the file, JPEG noise and all.
-    private static void KeepShapeOnly(Image<Rgba32> image)
-    {
-        image.ProcessPixelRows(accessor =>
-        {
-            for (var y = 0; y < accessor.Height; y++)
-            {
-                foreach (ref var pixel in accessor.GetRowSpan(y))
-                {
-                    pixel = new Rgba32(0, 0, 0, pixel.A);
-                }
-            }
-        });
-    }
-
-    private static Rectangle? FindVisibleBounds(Image<Rgba32> image)
+    private static SKRectI? FindVisibleBounds(ReadOnlySpan<byte> pixels, int width, int height, int rowBytes)
     {
         int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
-        image.ProcessPixelRows(accessor =>
+        for (var y = 0; y < height; y++)
         {
-            for (var y = 0; y < accessor.Height; y++)
+            var row = pixels.Slice(y * rowBytes, width * 4);
+            for (var x = 0; x < width; x++)
             {
-                var row = accessor.GetRowSpan(y);
-                for (var x = 0; x < row.Length; x++)
+                if (row[x * 4 + 3] <= VisibleAlpha)
                 {
-                    if (row[x].A <= VisibleAlpha)
-                    {
-                        continue;
-                    }
-
-                    left = Math.Min(left, x);
-                    right = Math.Max(right, x);
-                    top = Math.Min(top, y);
-                    bottom = y;
+                    continue;
                 }
-            }
-        });
 
-        return right < 0 ? null : Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
+                left = Math.Min(left, x);
+                right = Math.Max(right, x);
+                top = Math.Min(top, y);
+                bottom = y;
+            }
+        }
+
+        return right < 0 ? null : new SKRectI(left, top, right + 1, bottom + 1);
     }
 
-    private async Task<string> ProcessImageAsync(IFormFile file, string targetDirectory)
+    private async Task<string?> ProcessImageAsync(IFormFile file, string targetDirectory)
     {
         var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.FileName);
         var sanitizedFileName = SanitizeFileName(fileNameWithoutExtension);
         var uniqueFileName = $"{sanitizedFileName}_{Guid.NewGuid():N}.webp";
         var filePath = Path.Combine(targetDirectory, uniqueFileName);
 
-        using var image = await Image.LoadAsync(file.OpenReadStream());
-        
-        // Resize if too large (max 1920px width, maintaining aspect ratio)
-        if (image.Width > 1920)
+        using var image = await DecodeAsync(file, PhotoMaxWidth);
+        if (image is null)
+            return null;
+
+        await SaveWebpAsync(image, filePath, new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, PhotoQuality));
+
+        _logger.LogInformation("Processed and saved image: {FileName} -> {FilePath} ({Width}x{Height})",
+            file.FileName, uniqueFileName, image.Width, image.Height);
+
+        return uniqueFileName;
+    }
+
+    /// <summary>
+    /// Decodes an upload into an upright RGBA bitmap in sRGB, scaled down to
+    /// maxWidth when it is wider. Returns null for anything that is not an
+    /// accepted image.
+    /// </summary>
+    private async Task<SKBitmap?> DecodeAsync(IFormFile file, int? maxWidth)
+    {
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer);
+        buffer.Position = 0;
+
+        using var codec = SKCodec.Create(buffer);
+        if (codec is null || !AcceptedFormats.Contains(codec.EncodedFormat))
         {
-            var newHeight = (int)((1920.0 / image.Width) * image.Height);
-            image.Mutate(x => x.Resize(1920, newHeight));
+            _logger.LogWarning("Rejected {FileName}: not a JPEG, PNG, GIF, BMP or WebP image", file.FileName);
+            return null;
         }
 
-        // Configure WebP encoder for high quality with good compression
-        var encoder = new WebpEncoder
+        var size = codec.Info.Size;
+        if ((long)size.Width * size.Height > MaxPixels)
         {
-            Quality = 85, // High quality but still compressed
-            Method = WebpEncodingMethod.BestQuality,
-            FileFormat = WebpFileFormatType.Lossy
+            _logger.LogWarning("Rejected {FileName}: {Width}x{Height} px is too large", file.FileName, size.Width, size.Height);
+            return null;
+        }
+
+        // Phones store a photo as the sensor saw it and record the rotation in
+        // EXIF. The WebP written here carries no EXIF, so the rotation is applied
+        // to the pixels; otherwise portrait photos would show on their side.
+        var origin = codec.EncodedOrigin;
+        var swapsAxes = SwapsAxes(origin);
+        var uprightWidth = swapsAxes ? size.Height : size.Width;
+
+        // JPEG decodes directly at 1/2, 1/4 or 1/8 size, far cheaper than
+        // decoding everything and throwing most of it away. Pick the smallest
+        // such size that is still at least as wide as needed.
+        var decodeSize = size;
+        if (maxWidth is int limit && uprightWidth > limit)
+        {
+            foreach (var factor in new[] { 0.125f, 0.25f, 0.5f })
+            {
+                var scaled = codec.GetScaledDimensions(factor);
+                var scaledUprightWidth = swapsAxes ? scaled.Height : scaled.Width;
+                if (scaledUprightWidth >= limit)
+                {
+                    decodeSize = scaled;
+                    break;
+                }
+            }
+        }
+
+        var info = new SKImageInfo(decodeSize.Width, decodeSize.Height, SKColorType.Rgba8888, SKAlphaType.Premul, SKColorSpace.CreateSrgb());
+        var decoded = new SKBitmap(info);
+        var result = codec.GetPixels(info, decoded.GetPixels());
+        if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+        {
+            decoded.Dispose();
+            _logger.LogWarning("Could not decode {FileName}: {Result}", file.FileName, result);
+            return null;
+        }
+
+        var upright = Orient(decoded, origin);
+        if (!ReferenceEquals(upright, decoded))
+        {
+            decoded.Dispose();
+        }
+
+        if (maxWidth is int max && upright.Width > max)
+        {
+            var height = Math.Max(1, (int)Math.Round((double)max / upright.Width * upright.Height));
+            var resized = Downscale(upright, max, height);
+            upright.Dispose();
+            return resized;
+        }
+
+        return upright;
+    }
+
+    private static bool SwapsAxes(SKEncodedOrigin origin) =>
+        origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+
+    /// <summary>Applies the EXIF orientation, returning the same bitmap when it is already upright.</summary>
+    private static SKBitmap Orient(SKBitmap bitmap, SKEncodedOrigin origin)
+    {
+        if (origin == SKEncodedOrigin.TopLeft)
+        {
+            return bitmap;
+        }
+
+        float w = bitmap.Width, h = bitmap.Height;
+
+        // Each matrix maps a point of the stored image onto the upright one:
+        // x' = ScaleX*x + SkewX*y + TransX, y' = SkewY*x + ScaleY*y + TransY.
+        var matrix = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),      // mirrored
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),  // 180°
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),    // flipped
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),        // transposed
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),      // 90° clockwise
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),  // transversed
+            SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),    // 90° anticlockwise
+            _ => SKMatrix.Identity,
         };
 
-        await image.SaveAsync(filePath, encoder);
-        
-        _logger.LogInformation("Processed and saved image: {FileName} -> {FilePath}", file.FileName, uniqueFileName);
-        
-        return uniqueFileName;
+        var swaps = SwapsAxes(origin);
+        var upright = new SKBitmap(bitmap.Info.WithSize(swaps ? bitmap.Height : bitmap.Width, swaps ? bitmap.Width : bitmap.Height));
+        using var canvas = new SKCanvas(upright);
+        canvas.Clear(SKColors.Transparent);
+        canvas.SetMatrix(matrix);
+        // Whole-pixel moves and quarter turns only, so no filtering is needed.
+        canvas.DrawBitmap(bitmap, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest), null);
+        canvas.Flush();
+        return upright;
+    }
+
+    /// <summary>
+    /// Scales down with good quality: halves with bilinear filtering while the
+    /// image is at least twice the target, then makes the last step with a
+    /// Mitchell cubic filter. A single bicubic step from far larger sizes
+    /// skips pixels and leaves fine detail jagged.
+    /// </summary>
+    private static SKBitmap Downscale(SKBitmap source, int width, int height)
+    {
+        var current = source;
+        while (current.Width / 2 >= width && current.Height / 2 >= height)
+        {
+            var half = current.Resize(
+                current.Info.WithSize(Math.Max(1, current.Width / 2), Math.Max(1, current.Height / 2)),
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None))
+                ?? throw new InvalidOperationException("Image resize failed");
+            if (!ReferenceEquals(current, source))
+            {
+                current.Dispose();
+            }
+
+            current = half;
+        }
+
+        var result = current.Resize(current.Info.WithSize(width, height), new SKSamplingOptions(SKCubicResampler.Mitchell))
+            ?? throw new InvalidOperationException("Image resize failed");
+        if (!ReferenceEquals(current, source))
+        {
+            current.Dispose();
+        }
+
+        return result;
+    }
+
+    private static async Task SaveWebpAsync(SKBitmap bitmap, string path, SKWebpEncoderOptions options)
+    {
+        using var pixmap = bitmap.PeekPixels();
+        using var data = pixmap.Encode(options)
+            ?? throw new InvalidOperationException("WebP encoding failed");
+
+        await using var output = File.Create(path);
+        await data.AsStream().CopyToAsync(output);
     }
 
     private string GetTargetDirectory(string category)
