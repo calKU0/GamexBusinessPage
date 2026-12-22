@@ -47,34 +47,30 @@ public class ImageService
         _logger = logger;
     }
 
-    public async Task<List<string>> ProcessAndSaveImagesAsync(IEnumerable<IFormFile> files, string category, string? existingMainImagePath = null)
+    /// <summary>
+    /// Saves uploaded photos. The result has one entry per file, in the same order, so
+    /// that the photo picked as the main one is still found by its number; the entry
+    /// is null for a file that could not be used.
+    /// </summary>
+    public async Task<List<string?>> ProcessAndSaveImagesAsync(IEnumerable<IFormFile> files, string category)
     {
-        var savedPaths = new List<string>();
-        var targetDirectory = GetTargetDirectory(category);
-
-        // Ensure directory exists
-        Directory.CreateDirectory(targetDirectory);
+        var savedPaths = new List<string?>();
 
         foreach (var file in files)
         {
-            if (file.Length == 0 || !IsValidImageFile(file))
-                continue;
-
-            try
-            {
-                var fileName = await ProcessImageAsync(file, targetDirectory);
-                if (!string.IsNullOrEmpty(fileName))
-                {
-                    savedPaths.Add($"/images/{category}/{fileName}");
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error processing image {FileName}", file.FileName);
-            }
+            savedPaths.Add(await ProcessSingleImageAsync(file, category));
         }
 
         return savedPaths;
+    }
+
+    /// <summary>What to tell the administrator about files that were not saved, or null when all were.</summary>
+    public static string? DescribeRejected(IReadOnlyList<IFormFile> files, IReadOnlyList<string?> savedPaths)
+    {
+        var rejected = files.Where((_, index) => savedPaths[index] is null).Select(file => file.FileName).ToList();
+        return rejected.Count == 0
+            ? null
+            : $"Zmiany zapisano, ale bez zdjęć, których nie udało się odczytać: {string.Join(", ", rejected)}. Wgraj pliki JPG, PNG, WebP lub GIF.";
     }
 
     public bool DeleteImage(string imagePath)

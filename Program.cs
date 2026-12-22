@@ -188,6 +188,12 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+// IIS with the WebDAV module answers PUT and DELETE with 405 before the site sees
+// them. The bookings panel therefore sends them as POST with X-HTTP-Method-Override.
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/api/admin"),
+    branch => branch.UseHttpMethodOverride());
+
 app.UseRouting();
 
 app.UseAuthentication();

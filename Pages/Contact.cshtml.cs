@@ -5,9 +5,6 @@ using GamexBusinessPage.Services.Contact;
 using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Pages
 {
@@ -158,11 +155,7 @@ namespace GamexBusinessPage.Pages
                 ["@graph"] = new object[] { breadcrumbSchema, localBusiness }
             };
 
-            SchemaJson = JsonSerializer.Serialize(schemaGraph, new JsonSerializerOptions
-            {
-                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-            });
+            SchemaJson = SchemaBuilder.Serialize(schemaGraph);
         }
 
         private void PrepareContactForm(

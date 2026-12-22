@@ -4,14 +4,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GamexBusinessPage.Services.Catalog;
 
-/// <summary>The catalogs in SQL Server.</summary>
+/// <summary>
+/// The catalogs in SQL Server. One that is empty there has not been imported yet
+/// (see DatabaseInitializer) and is read from JSON, for the public pages and the
+/// panel alike: a save in the panel then stores the whole of it, not just one item.
+/// </summary>
 public sealed class SqlCatalogStore : ICatalogStore
 {
     private readonly IDbContextFactory<GamexDbContext> _contextFactory;
+    private readonly JsonCatalogStore _json;
 
-    public SqlCatalogStore(IDbContextFactory<GamexDbContext> contextFactory)
+    public SqlCatalogStore(IDbContextFactory<GamexDbContext> contextFactory, JsonCatalogStore json)
     {
         _contextFactory = contextFactory;
+        _json = json;
     }
 
     public Dictionary<string, List<MachineItem>> LoadMachines()
@@ -24,7 +30,7 @@ public sealed class SqlCatalogStore : ICatalogStore
             .ThenBy(machine => machine.Id)
             .ToList();
 
-        return Group(db, CatalogKind.Machines, rows, row => row.CategoryId, row => new MachineItem
+        var data = Group(db, CatalogKind.Machines, rows, row => row.CategoryId, row => new MachineItem
         {
             Id = row.Id,
             Brand = row.Brand,
@@ -39,6 +45,7 @@ public sealed class SqlCatalogStore : ICatalogStore
             Equipment = row.Equipment.OrderBy(item => item.SortOrder).Select(item => item.Name).ToList(),
             Specifications = row.Specifications.OrderBy(item => item.SortOrder).ToDictionary(item => item.Name, item => item.Value)
         });
+        return data.Count > 0 ? data : _json.LoadMachines();
     }
 
     public Dictionary<string, List<ServiceItem>> LoadServices()
@@ -46,7 +53,7 @@ public sealed class SqlCatalogStore : ICatalogStore
         using var db = _contextFactory.CreateDbContext();
         var rows = db.Services.AsNoTracking().Include(row => row.Images).OrderBy(row => row.SortOrder).ThenBy(row => row.Id).ToList();
 
-        return Group(db, CatalogKind.Services, rows, row => row.CategoryId, row => new ServiceItem
+        var data = Group(db, CatalogKind.Services, rows, row => row.CategoryId, row => new ServiceItem
         {
             Id = row.Id,
             Name = row.Name,
@@ -54,6 +61,7 @@ public sealed class SqlCatalogStore : ICatalogStore
             Highlight = row.Highlight,
             Images = ToImages(row.Images)
         });
+        return data.Count > 0 ? data : _json.LoadServices();
     }
 
     public Dictionary<string, List<TransportItem>> LoadTransport()
@@ -61,7 +69,7 @@ public sealed class SqlCatalogStore : ICatalogStore
         using var db = _contextFactory.CreateDbContext();
         var rows = db.Transport.AsNoTracking().Include(row => row.Images).OrderBy(row => row.SortOrder).ThenBy(row => row.Id).ToList();
 
-        return Group(db, CatalogKind.Transport, rows, row => row.CategoryId, row => new TransportItem
+        var data = Group(db, CatalogKind.Transport, rows, row => row.CategoryId, row => new TransportItem
         {
             Id = row.Id,
             Vehicle = row.Vehicle,
@@ -70,12 +78,13 @@ public sealed class SqlCatalogStore : ICatalogStore
             Highlight = row.Highlight,
             Images = ToImages(row.Images)
         });
+        return data.Count > 0 ? data : _json.LoadTransport();
     }
 
     public List<Manufacturer> LoadManufacturers()
     {
         using var db = _contextFactory.CreateDbContext();
-        return db.Manufacturers
+        var manufacturers = db.Manufacturers
             .AsNoTracking()
             .OrderBy(row => row.SortOrder)
             .ThenBy(row => row.Id)
@@ -87,6 +96,7 @@ public sealed class SqlCatalogStore : ICatalogStore
                 LogoHeight = row.LogoHeight
             })
             .ToList();
+        return manufacturers.Count > 0 ? manufacturers : _json.LoadManufacturers();
     }
 
     public void SaveMachines(Dictionary<string, List<MachineItem>> data)

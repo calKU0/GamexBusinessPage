@@ -23,9 +23,13 @@
     var requestNumber = 0;
 
     var send = function (method, url, body) {
+        var headers = { "Content-Type": "application/json", "RequestVerificationToken": root.dataset.token };
+        // Some IIS servers refuse PUT and DELETE themselves, so those travel as POST.
+        if (method === "PUT" || method === "DELETE") headers["X-HTTP-Method-Override"] = method;
+
         return common.request(url, {
-            method: method,
-            headers: { "Content-Type": "application/json", "RequestVerificationToken": root.dataset.token },
+            method: method === "GET" ? "GET" : "POST",
+            headers: headers,
             body: body ? JSON.stringify(body) : undefined
         });
     };
@@ -152,9 +156,39 @@
         }
     };
 
+    var failedMail = function (mail) {
+        var result = element("li", "d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2");
+        var next = mail.nextAttemptAt ? new Date(mail.nextAttemptAt) : null;
+        var text = element("span", "", mail.toAddress + ": " + mail.subject);
+        text.append(element("small", "d-block", (next
+            ? "Następna próba: " + dateFormat.format(next) + ", " + timeFormat.format(next)
+            : "Strona nie będzie już próbować sama") + ". " + (mail.lastError || "")));
+        result.append(text, button("Wyślij ponownie", "btn-outline-light", async function () {
+            try {
+                await send("POST", api + "/failed-mails/" + mail.id + "/retry");
+                showMessage("Mail do " + mail.toAddress + " zostanie wysłany w ciągu kilkunastu sekund.");
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+            loadFailedMails();
+        }));
+        return result;
+    };
+
+    var loadFailedMails = async function () {
+        try {
+            var mails = await send("GET", api + "/failed-mails");
+            byId("failed-mails-list").replaceChildren.apply(byId("failed-mails-list"), mails.map(failedMail));
+            byId("failed-mails").hidden = mails.length === 0;
+        } catch (error) {
+            // The list below reports the same failure.
+        }
+    };
+
     var refresh = function () {
         loadList();
         loadStatistics();
+        loadFailedMails();
         if (calendar) calendar.refetchEvents();
     };
 

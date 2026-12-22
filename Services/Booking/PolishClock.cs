@@ -24,7 +24,10 @@ public sealed class PolishClock
 
     public static DateTime ToUtc(DateTime polishTime)
     {
-        return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(polishTime, DateTimeKind.Unspecified), Zone);
+        var time = DateTime.SpecifyKind(polishTime, DateTimeKind.Unspecified);
+
+        // The hour skipped in March exists on no clock; what is meant is the one after it.
+        return TimeZoneInfo.ConvertTimeToUtc(Zone.IsInvalidTime(time) ? time.AddHours(1) : time, Zone);
     }
 
     /// <summary>

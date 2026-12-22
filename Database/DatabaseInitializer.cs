@@ -30,29 +30,27 @@ public static class DatabaseInitializer
 
     private static void ImportCatalogs(GamexDbContext db, ICatalogStore store, JsonCatalogStore json, ILogger logger)
     {
-        // Each catalog on its own, so an import cut short is finished next time.
-        if (!db.Categories.Any(category => category.Kind == CatalogKind.Machines))
-        {
-            store.SaveMachines(json.LoadMachines());
-            logger.LogInformation("Imported machines from JSON.");
-        }
+        Import("machines", () => db.Categories.Any(category => category.Kind == CatalogKind.Machines), () => store.SaveMachines(json.LoadMachines()));
+        Import("services", () => db.Categories.Any(category => category.Kind == CatalogKind.Services), () => store.SaveServices(json.LoadServices()));
+        Import("transport", () => db.Categories.Any(category => category.Kind == CatalogKind.Transport), () => store.SaveTransport(json.LoadTransport()));
+        Import("manufacturers", () => db.Manufacturers.Any(), () => store.SaveManufacturers(json.LoadManufacturers()));
 
-        if (!db.Categories.Any(category => category.Kind == CatalogKind.Services))
+        // Each catalog on its own: one that cannot be imported does not stop the
+        // others. SqlCatalogStore reads it from JSON until an import succeeds.
+        void Import(string catalog, Func<bool> isImported, Action import)
         {
-            store.SaveServices(json.LoadServices());
-            logger.LogInformation("Imported services from JSON.");
-        }
-
-        if (!db.Categories.Any(category => category.Kind == CatalogKind.Transport))
-        {
-            store.SaveTransport(json.LoadTransport());
-            logger.LogInformation("Imported transport from JSON.");
-        }
-
-        if (!db.Manufacturers.Any())
-        {
-            store.SaveManufacturers(json.LoadManufacturers());
-            logger.LogInformation("Imported manufacturers from JSON.");
+            try
+            {
+                if (!isImported())
+                {
+                    import();
+                    logger.LogInformation("Imported {Catalog} from JSON.", catalog);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogCritical(ex, "Importing {Catalog} from JSON failed. The site shows the JSON copy and tries again at the next start.", catalog);
+            }
         }
     }
 }

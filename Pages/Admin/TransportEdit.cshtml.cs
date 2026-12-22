@@ -88,24 +88,24 @@ public class TransportEditModel : PageModel
             LoadExistingImages();
 
             // Process new image uploads
-            List<string> newImagePaths = [];
-            if (ImageFiles?.Any(f => f.Length > 0) == true)
+            List<string?> newImagePaths = [];
+            if (ImageFiles.Count > 0)
             {
-                newImagePaths = await _imageService.ProcessAndSaveImagesAsync(
-                    ImageFiles.Where(f => f.Length > 0),
-                    "transport");
+                newImagePaths = await _imageService.ProcessAndSaveImagesAsync(ImageFiles, "transport");
             }
 
+            List<TransportItem>? originalItems = null;
+            var originalIndex = 0;
             if (IsEdit)
             {
-                if (!data.TryGetValue(OriginalTransportCategory!, out var items))
+                if (!data.TryGetValue(OriginalTransportCategory!, out originalItems))
                 {
                     ModelState.AddModelError(string.Empty, "Nie znaleziono kategorii transportu.");
                     LoadExistingImages();
                     return Page();
                 }
 
-                var existing = items.FirstOrDefault(item => string.Equals(item.Vehicle, OriginalTransportVehicle, StringComparison.OrdinalIgnoreCase));
+                var existing = originalItems.FirstOrDefault(item => string.Equals(item.Vehicle, OriginalTransportVehicle, StringComparison.OrdinalIgnoreCase));
                 if (existing is null)
                 {
                     ModelState.AddModelError(string.Empty, "Nie znaleziono transportu do edycji.");
@@ -113,7 +113,8 @@ public class TransportEditModel : PageModel
                     return Page();
                 }
 
-                items.Remove(existing);
+                originalIndex = originalItems.IndexOf(existing);
+                originalItems.RemoveAt(originalIndex);
             }
 
             if (!data.TryGetValue(categoryKey, out var targetItems))
@@ -130,8 +131,15 @@ public class TransportEditModel : PageModel
             }
 
             var newItem = await CreateTransportItemAsync(newImagePaths);
-            targetItems.Add(newItem);
+            // An edited item keeps the place it was given on /admin/order.
+            targetItems.Insert(targetItems == originalItems ? originalIndex : targetItems.Count, newItem);
             _catalogService.SaveTransportData(data);
+
+            // Shown by the list, which reads it into its StatusMessage.
+            if (ImageService.DescribeRejected(ImageFiles, newImagePaths) is { } rejected)
+            {
+                TempData["StatusMessage"] = rejected;
+            }
 
             return RedirectToPage("/Admin/Transport");
         }
@@ -243,8 +251,9 @@ public class TransportEditModel : PageModel
                 transport.Images[0].IsMain = true;
             }
 
-            _imageService.DeleteImage(imagePath);
+            // The file goes last: if saving fails, the catalog still points to it.
             _catalogService.SaveTransportData(data);
+            _imageService.DeleteImage(imagePath);
 
             return new JsonResult(new { success = true });
         }
@@ -300,7 +309,7 @@ public class TransportEditModel : PageModel
         }
     }
 
-    private async Task<TransportItem> CreateTransportItemAsync(List<string> newImagePaths)
+    private async Task<TransportItem> CreateTransportItemAsync(List<string?> newImagePaths)
     {
         var allImages = new List<CatalogImage>();
 
@@ -315,7 +324,7 @@ public class TransportEditModel : PageModel
         }
 
         // Add new images
-        foreach (var imagePath in newImagePaths)
+        foreach (var imagePath in newImagePaths.OfType<string>())
         {
             allImages.Add(new CatalogImage
             {
@@ -340,7 +349,7 @@ public class TransportEditModel : PageModel
             {
                 // For preview images, find by the generated path pattern
                 var previewIndex = GetPreviewImageIndex(MainImagePath);
-                if (previewIndex >= 0 && previewIndex < newImagePaths.Count)
+                if (previewIndex >= 0 && previewIndex < newImagePaths.Count && newImagePaths[previewIndex] is not null)
                 {
                     var previewImage = allImages.FirstOrDefault(img => img.Path == newImagePaths[previewIndex]);
                     if (previewImage != null)
@@ -386,13 +395,16 @@ public class TransportEditModel : PageModel
     public sealed class TransportEditor
     {
         [Required(ErrorMessage = "Podaj kategorię.")]
+        [StringLength(200, ErrorMessage = "Kategoria może mieć maksymalnie 200 znaków.")]
         public string CategoryKey { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Podaj nazwę pojazdu.")]
+        [StringLength(300, ErrorMessage = "Nazwa pojazdu może mieć maksymalnie 300 znaków.")]
         public string Vehicle { get; set; } = string.Empty;
 
         public string? Description { get; set; }
 
+        [StringLength(100, ErrorMessage = "Limit może mieć maksymalnie 100 znaków.")]
         public string? WeightLimit { get; set; }
 
         public string? Highlight { get; set; }

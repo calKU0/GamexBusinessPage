@@ -5,9 +5,6 @@ using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.OutputCaching;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Pages.MachineRental;
 
@@ -165,11 +162,7 @@ public class DetailsModel : PageModel
             ["@graph"] = new object[] { breadcrumbSchema, machineSchema, localBusiness }
         };
 
-        SchemaJson = JsonSerializer.Serialize(schemaGraph, new JsonSerializerOptions
-        {
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-        });
+        SchemaJson = SchemaBuilder.Serialize(schemaGraph);
 
         return Page();
     }

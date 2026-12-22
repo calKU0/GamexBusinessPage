@@ -70,7 +70,8 @@ public sealed class ContactEmailService : IContactEmailService
             smtpClient.Credentials = new NetworkCredential(_smtpSettings.UserName, _smtpSettings.Password);
         }
 
-        await smtpClient.SendMailAsync(message);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(_smtpSettings.TimeoutSeconds));
+        await smtpClient.SendMailAsync(message, timeout.Token);
         _logger.LogInformation("Contact form message sent successfully to configured recipient.");
     }
 

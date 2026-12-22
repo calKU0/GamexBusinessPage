@@ -38,6 +38,12 @@ public static class BookingEndpoints
             => bookings.SearchAsync(query, cancellationToken));
         admin.MapGet("/statistics", (BookingService bookings, CancellationToken cancellationToken)
             => bookings.GetStatisticsAsync(cancellationToken));
+        admin.MapGet("/failed-mails", (BookingService bookings, CancellationToken cancellationToken)
+            => bookings.GetFailedMailsAsync(cancellationToken));
+        admin.MapPost("/failed-mails/{id:int}/retry", async (BookingService bookings, int id)
+            => await bookings.RetryMailAsync(id)
+                ? Results.NoContent()
+                : Results.Problem("Ten mail został już wysłany albo jest właśnie wysyłany.", statusCode: StatusCodes.Status409Conflict));
         admin.MapGet("/{id:int}", async (BookingService bookings, int id)
             => await bookings.FindAsync(id) is { } booking ? Results.Ok(BookingRow.From(booking)) : Problem(BookingResult.NotFound()));
         admin.MapPost("/", async (BookingService bookings, SaveBookingRequest request)

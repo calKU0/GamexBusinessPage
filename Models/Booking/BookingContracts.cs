@@ -138,6 +138,9 @@ public sealed class BookingQuery
     public int? PageSize { get; set; }
 }
 
+/// <summary>A booking e-mail that was not delivered. No next attempt means the site has given up on it.</summary>
+public sealed record FailedMail(int Id, string ToAddress, string Subject, string? LastError, DateTime? NextAttemptAt);
+
 public sealed record MachineUsage(string MachineName, int Bookings);
 
 public sealed record BookingStatistics(

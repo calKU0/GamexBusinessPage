@@ -16,7 +16,9 @@ namespace GamexBusinessPage.Services.Booking;
 /// </summary>
 public sealed class BookingMailWorker : BackgroundService
 {
-    private const int MaxAttempts = 8;
+    /// <summary>With the growing pauses between them, these attempts span about a day and a half.</summary>
+    public const int MaxAttempts = 11;
+
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
     // How long a message stays claimed. If the site dies while sending, it becomes
@@ -131,6 +133,7 @@ public sealed class BookingMailWorker : BackgroundService
                 .ExecuteUpdateAsync(
                     row => row
                         .SetProperty(item => item.Attempts, item => item.Attempts + 1)
+                        .SetProperty(item => item.LastError, (string?)null)
                         .SetProperty(item => item.NextAttemptAt, _clock.Now.Add(ClaimTime)),
                     cancellationToken);
             if (claimed == 0)
@@ -186,7 +189,17 @@ public sealed class BookingMailWorker : BackgroundService
             message.ReplyToList.Add(email.ReplyTo);
         }
 
-        await client.SendMailAsync(message, cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(_smtp.TimeoutSeconds));
+        try
+        {
+            await client.SendMailAsync(message, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // An ordinary failure: tried again later, and the next message gets its turn.
+            throw new SmtpException($"The mail server did not answer within {_smtp.TimeoutSeconds} s.");
+        }
     }
 
     private SmtpClient CreateClient()

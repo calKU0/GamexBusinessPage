@@ -26,11 +26,15 @@ public sealed class BookingEmails
 
     public string ManageUrl(BookingEntity booking) => $"{_settings.PublicBaseUrl.TrimEnd('/')}/rezerwacja/{booking.Token}";
 
+    // Anyone can type a stranger's address into the form, and also cancel that
+    // booking. So these two messages, "received" and "cancelled", repeat nothing
+    // the sender typed: the site must not deliver other people's texts.
     public OutboxEmailEntity Received(BookingEntity booking) => ToCustomer(
         booking,
         $"Przyjęliśmy rezerwację {booking.Reference}",
         "Dziękujemy za rezerwację",
-        "Termin jest dla Ciebie zablokowany. Sprawdzimy szczegóły i potwierdzimy rezerwację osobnym mailem, zwykle tego samego dnia roboczego. Zadzwonimy też, żeby ustalić stawkę i dojazd.");
+        "Termin jest dla Ciebie zablokowany. Sprawdzimy szczegóły i potwierdzimy rezerwację osobnym mailem, zwykle tego samego dnia roboczego. Zadzwonimy też, żeby ustalić stawkę i dojazd.",
+        withCustomerText: false);
 
     public OutboxEmailEntity Confirmed(BookingEntity booking) => ToCustomer(
         booking,
@@ -48,7 +52,8 @@ public sealed class BookingEmails
         booking,
         $"Rezerwacja {booking.Reference} anulowana",
         "Rezerwacja anulowana",
-        "Ta rezerwacja została anulowana i termin jest znowu wolny. Jeśli to pomyłka albo szukasz innego terminu, zadzwoń: 601 450 146.");
+        "Ta rezerwacja została anulowana i termin jest znowu wolny. Jeśli to pomyłka albo szukasz innego terminu, zadzwoń: 601 450 146.",
+        withCustomerText: false);
 
     public OutboxEmailEntity Reminder(BookingEntity booking) => ToCustomer(
         booking,
@@ -75,14 +80,15 @@ public sealed class BookingEmails
             : $"{start.ToString(date, Polish)}, {start:H:mm} – {end.ToString(date, Polish)}, {end:H:mm}";
     }
 
-    private OutboxEmailEntity ToCustomer(BookingEntity booking, string subject, string heading, string lead)
+    private OutboxEmailEntity ToCustomer(BookingEntity booking, string subject, string heading, string lead, bool withCustomerText = true)
     {
-        return Compose(booking, booking.Email, booking.CustomerName, _office.RecipientEmail, subject, heading, lead, CustomerRows(booking), "Zobacz rezerwację", ManageUrl(booking));
+        var name = withCustomerText ? booking.CustomerName : null;
+        return Compose(booking, booking.Email, name, _office.RecipientEmail, subject, heading, lead, Rows(booking, withCustomerText), "Zobacz rezerwację", ManageUrl(booking));
     }
 
     private OutboxEmailEntity ToOffice(BookingEntity booking, string subject, string heading)
     {
-        var rows = CustomerRows(booking);
+        var rows = Rows(booking, withCustomerText: true);
         rows.Insert(1, ("Klient", booking.CustomerName));
         rows.Insert(2, ("Telefon", booking.Phone));
         rows.Insert(3, ("E-mail", booking.Email));
@@ -100,16 +106,21 @@ public sealed class BookingEmails
             $"{_settings.PublicBaseUrl.TrimEnd('/')}/admin/bookings");
     }
 
-    private static List<(string Label, string Value)> CustomerRows(BookingEntity booking)
+    private static List<(string Label, string Value)> Rows(BookingEntity booking, bool withCustomerText)
     {
         var rows = new List<(string, string)>
         {
             ("Numer", booking.Reference),
             ("Maszyna", booking.Machine!.DisplayName),
-            ("Termin", FormatPeriod(booking.StartsAt, booking.EndsAt)),
-            ("Miejsce pracy", booking.SiteAddress)
+            ("Termin", FormatPeriod(booking.StartsAt, booking.EndsAt))
         };
 
+        if (!withCustomerText)
+        {
+            return rows;
+        }
+
+        rows.Add(("Miejsce pracy", booking.SiteAddress));
         if (!string.IsNullOrWhiteSpace(booking.CustomerNote))
         {
             rows.Add(("Notatka", booking.CustomerNote));

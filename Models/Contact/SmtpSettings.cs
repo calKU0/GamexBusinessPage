@@ -13,4 +13,10 @@ public sealed class SmtpSettings
     public string? Password { get; set; }
 
     public string FromAddress { get; set; } = string.Empty;
+
+    /// <summary>
+    /// How long one message may take. SmtpClient.Timeout does not cover SendMailAsync,
+    /// which would wait forever for a server that accepts the connection and goes quiet.
+    /// </summary>
+    public int TimeoutSeconds { get; set; } = 30;
 }

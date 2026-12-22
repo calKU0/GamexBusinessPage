@@ -15,6 +15,11 @@
 
     <div id="bookings-message" class="alert" role="status" hidden></div>
 
+    <section id="failed-mails" class="card bg-dark border-warning text-light rounded-4 p-3 mb-4" aria-labelledby="failed-mails-title" hidden>
+        <h2 class="h6 mb-0" id="failed-mails-title">Niewysłane maile</h2>
+        <ul class="list-unstyled mb-0" id="failed-mails-list"></ul>
+    </section>
+
     <dl class="booking-stats">
         <div><dt>Do potwierdzenia</dt><dd id="stat-pending">–</dd></div>
         <div><dt>Wydania w ciągu 7 dni</dt><dd id="stat-upcoming">–</dd></div>
@@ -181,7 +186,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <span class="text-secondary me-auto">Zmiana statusu, terminu, maszyny lub miejsca wysyła maila do klienta.</span>
+                    <span class="text-secondary me-auto">Zmiana statusu, terminu, maszyny, miejsca lub adresu e-mail wysyła maila do klienta.</span>
                     <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Zamknij</button>
                     <button type="submit" class="btn-gamex btn-primary-gamex btn-sm">Zapisz</button>
                 </div>

@@ -1,6 +1,7 @@
 ﻿using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
 
 namespace GamexBusinessPage.Services.Seo
 {
@@ -8,7 +9,9 @@ namespace GamexBusinessPage.Services.Seo
     {
         private static readonly JsonSerializerOptions SerializerOptions = new()
         {
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            // Leaves Polish letters readable but escapes "<": the result goes into a
+            // <script> element, which a "</script>" in a description would close.
+            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
@@ -41,6 +44,12 @@ namespace GamexBusinessPage.Services.Seo
                 }
             };
 
+            return Serialize(graph);
+        }
+
+        /// <summary>The structured data of a page as JSON, safe inside a script element.</summary>
+        public static string Serialize(Dictionary<string, object?> graph)
+        {
             return JsonSerializer.Serialize(graph, SerializerOptions);
         }
     }

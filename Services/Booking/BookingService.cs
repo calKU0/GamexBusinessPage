@@ -67,6 +67,12 @@ public sealed class BookingService
                 return BookingResult.Conflict(SlotTaken);
             }
 
+            // The machine lock does not hold up requests for other machines, so without
+            // this one several sent at once would all see the same count. Always taken
+            // second, and only here, so it cannot deadlock.
+            var emailLock = "booking-email:" + request.Email.ToLowerInvariant();
+            await _db.Database.ExecuteSqlAsync($"EXEC sp_getapplock @Resource = {emailLock}, @LockMode = 'Exclusive', @LockOwner = 'Transaction'");
+
             var pending = await _db.Bookings.CountAsync(other => other.Email == request.Email
                 && other.Status == BookingStatus.Pending
                 && other.EndsAt > _clock.Now);
@@ -139,6 +145,7 @@ public sealed class BookingService
             }
 
             var previousStatus = booking.Status;
+            var hasNewEmail = !string.Equals(booking.Email, request.Email, StringComparison.OrdinalIgnoreCase);
             var isMoved = booking.StartsAt != request.StartsAt
                 || booking.EndsAt != request.EndsAt
                 || booking.MachineId != request.MachineId
@@ -154,7 +161,8 @@ public sealed class BookingService
                 booking.ReminderQueuedAt = null;
             }
 
-            var email = booking.Status != previousStatus ? AnnouncementFor(booking)
+            // A corrected address has received nothing yet, not even the link.
+            var email = booking.Status != previousStatus || hasNewEmail ? AnnouncementFor(booking)
                 : isMoved && booking.Status != BookingStatus.Cancelled && booking.EndsAt > _clock.Now ? _emails.Changed(booking)
                 : null;
             if (email is not null)
@@ -300,6 +308,43 @@ public sealed class BookingService
             active,
             cancelled,
             usage.Select(item => new MachineUsage(machines[item.MachineId].DisplayName, item.Bookings)).ToList());
+    }
+
+    /// <summary>
+    /// Messages that could not be delivered so far. One without an error is included
+    /// once its attempts ran out: the site stopped during the last of them.
+    /// </summary>
+    public Task<List<FailedMail>> GetFailedMailsAsync(CancellationToken cancellationToken = default)
+    {
+        return FailedMails()
+            .OrderBy(email => email.Id)
+            .Take(50)
+            .Select(email => new FailedMail(
+                email.Id,
+                email.ToAddress,
+                email.Subject,
+                email.LastError,
+                email.Attempts < BookingMailWorker.MaxAttempts ? email.NextAttemptAt : null))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Puts a failed message back at the start of its attempts. False when it is not waiting any more.</summary>
+    public async Task<bool> RetryMailAsync(int id)
+    {
+        var now = _clock.Now;
+        return await FailedMails()
+            .Where(email => email.Id == id)
+            .ExecuteUpdateAsync(email => email
+                .SetProperty(row => row.Attempts, 0)
+                .SetProperty(row => row.LastError, (string?)null)
+                .SetProperty(row => row.NextAttemptAt, now)) > 0;
+    }
+
+    private IQueryable<OutboxEmailEntity> FailedMails()
+    {
+        var now = _clock.Now;
+        return _db.OutboxEmails.Where(email => email.SentAt == null
+            && (email.LastError != null || (email.Attempts >= BookingMailWorker.MaxAttempts && email.NextAttemptAt <= now)));
     }
 
     private static IQueryable<BookingEntity> Sort(IQueryable<BookingEntity> bookings, string? sort, bool descending)

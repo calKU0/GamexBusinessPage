@@ -4,9 +4,6 @@ using GamexBusinessPage.Services.Catalog;
 using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.OutputCaching;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Pages
 {
@@ -122,11 +119,7 @@ namespace GamexBusinessPage.Pages
                 ["@graph"] = new object[] { localBusiness, webSite, webPage, faqPage }
             };
 
-            return JsonSerializer.Serialize(graph, new JsonSerializerOptions
-            {
-                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-            });
+            return SchemaBuilder.Serialize(graph);
         }
     }
 }
