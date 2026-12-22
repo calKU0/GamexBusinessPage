@@ -1,6 +1,6 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 
-namespace GamexBusinessPage.Services
+namespace GamexBusinessPage.Services.Seo
 {
     public static class SchemaFactory
     {

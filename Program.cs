@@ -1,8 +1,11 @@
 using GamexBusinessPage.Database;
-using GamexBusinessPage.Models;
 using GamexBusinessPage.Models.Booking;
+using GamexBusinessPage.Models.Contact;
 using GamexBusinessPage.Services;
 using GamexBusinessPage.Services.Booking;
+using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Contact;
+using GamexBusinessPage.Services.Seo;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 using System.Text.Json.Serialization;

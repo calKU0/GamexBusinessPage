@@ -1,6 +1,6 @@
 using GamexBusinessPage.Database;
-using GamexBusinessPage.Models;
 using GamexBusinessPage.Models.Booking;
+using GamexBusinessPage.Models.Contact;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Net;

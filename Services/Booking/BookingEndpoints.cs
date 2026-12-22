@@ -1,5 +1,6 @@
 using GamexBusinessPage.Models.Booking;
-using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using System.Text;

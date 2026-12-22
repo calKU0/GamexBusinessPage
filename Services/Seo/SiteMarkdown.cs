@@ -1,7 +1,9 @@
 using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
+using GamexBusinessPage.Services.Catalog;
 using System.Text;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Seo;
 
 /// <summary>
 /// The site in Markdown, for AI agents: /llms.txt (https://llmstxt.org) and a

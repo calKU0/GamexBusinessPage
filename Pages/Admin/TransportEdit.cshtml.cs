@@ -1,5 +1,6 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Catalog;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.ComponentModel.DataAnnotations;

@@ -1,4 +1,4 @@
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Seo;
 
 /// <summary>
 /// The site's single public address and the old addresses that redirect to it.

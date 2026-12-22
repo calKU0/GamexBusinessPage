@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace GamexBusinessPage.Models;
+namespace GamexBusinessPage.Models.Catalog;
 
 /// <summary>
 /// A make shown in the "Pracujemy na sprzęcie renomowanych producentów" strip

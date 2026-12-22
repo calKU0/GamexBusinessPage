@@ -1,4 +1,6 @@
-namespace GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
+
+namespace GamexBusinessPage.Models.Contact;
 
 public sealed class ContactFormViewModel
 {

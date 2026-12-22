@@ -1,4 +1,4 @@
-namespace GamexBusinessPage.Models;
+namespace GamexBusinessPage.Models.Contact;
 
 public sealed class ContactFormSettings
 {

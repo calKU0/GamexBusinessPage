@@ -1,9 +1,9 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Contact;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Contact;
 
 public interface IContactFormProtectionService
 {

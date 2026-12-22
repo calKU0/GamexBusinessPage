@@ -1,8 +1,8 @@
 using GamexBusinessPage.Database;
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 using Microsoft.EntityFrameworkCore;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Catalog;
 
 /// <summary>The catalogs in SQL Server.</summary>
 public sealed class SqlCatalogStore : ICatalogStore

@@ -1,4 +1,5 @@
 using GamexBusinessPage.Database;
+using GamexBusinessPage.Services.Seo;
 using System.Globalization;
 using System.Text;
 
@@ -20,7 +21,7 @@ public static class BookingCalendarFile
         Line(ics, "BEGIN:VEVENT");
         // A stable UID lets a file downloaded again update the event instead of
         // adding a second one.
-        Line(ics, $"UID:booking-{booking.Id}@{Services.SiteUrls.Host}");
+        Line(ics, $"UID:booking-{booking.Id}@{SiteUrls.Host}");
         Line(ics, $"DTSTAMP:{Utc(booking.UpdatedAt)}");
         Line(ics, $"DTSTART:{Utc(booking.StartsAt)}");
         Line(ics, $"DTEND:{Utc(booking.EndsAt)}");

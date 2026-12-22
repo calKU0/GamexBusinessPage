@@ -1,6 +1,6 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Catalog;
 
 /// <summary>
 /// Where the offer lives. Categories and items come back in display order, and a

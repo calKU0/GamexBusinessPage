@@ -1,3 +1,5 @@
+using GamexBusinessPage.Services.Seo;
+
 namespace GamexBusinessPage.Models.Booking;
 
 /// <summary>The "Booking" section of appsettings. Every value has a working default.</summary>
@@ -7,7 +9,7 @@ public sealed class BookingSettings
     /// Address put in front of links in e-mails. Configured rather than taken from
     /// the request, whose Host header can be forged.
     /// </summary>
-    public string PublicBaseUrl { get; set; } = Services.SiteUrls.BaseUrl;
+    public string PublicBaseUrl { get; set; } = SiteUrls.BaseUrl;
 
     /// <summary>
     /// When set, booking e-mails are written to this folder as .eml files instead of

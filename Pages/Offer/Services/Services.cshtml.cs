@@ -1,5 +1,6 @@
-using GamexBusinessPage.Models;
-using GamexBusinessPage.Services;
+using GamexBusinessPage.Models.Catalog;
+using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.OutputCaching;

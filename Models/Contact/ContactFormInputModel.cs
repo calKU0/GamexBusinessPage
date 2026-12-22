@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace GamexBusinessPage.Models;
+namespace GamexBusinessPage.Models.Contact;
 
 public sealed class ContactFormInputModel
 {

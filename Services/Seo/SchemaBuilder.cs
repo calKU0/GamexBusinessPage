@@ -2,7 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace GamexBusinessPage.Services
+namespace GamexBusinessPage.Services.Seo
 {
     public static class SchemaBuilder
     {

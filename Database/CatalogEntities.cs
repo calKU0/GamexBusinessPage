@@ -1,3 +1,5 @@
+using GamexBusinessPage.Models.Catalog;
+
 namespace GamexBusinessPage.Database;
 
 /// <summary>Which of the three offer catalogs a category belongs to.</summary>
@@ -63,7 +65,7 @@ public sealed class MachineEntity
     public List<SpecificationEntity> Specifications { get; set; } = [];
 
     /// <summary>Same rule as MachineItem.DisplayName, for rows read without the catalog.</summary>
-    public string DisplayName => new Models.MachineItem { Brand = Brand, Model = Model, Type = Type }.DisplayName;
+    public string DisplayName => new MachineItem { Brand = Brand, Model = Model, Type = Type }.DisplayName;
 }
 
 public sealed class ServiceEntity

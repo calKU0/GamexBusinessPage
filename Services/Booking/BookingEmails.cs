@@ -1,6 +1,6 @@
 using GamexBusinessPage.Database;
-using GamexBusinessPage.Models;
 using GamexBusinessPage.Models.Booking;
+using GamexBusinessPage.Models.Contact;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Net;

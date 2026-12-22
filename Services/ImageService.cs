@@ -1,4 +1,4 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 using SkiaSharp;
 
 namespace GamexBusinessPage.Services;

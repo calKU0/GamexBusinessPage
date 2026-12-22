@@ -1,9 +1,9 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Catalog;
 
 /// <summary>
 /// The catalogs as JSON files in Data/. This is the source when no database is

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
 
-namespace GamexBusinessPage.Models;
+namespace GamexBusinessPage.Models.Catalog;
 
 public sealed class MachineCatalog
 {

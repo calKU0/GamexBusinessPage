@@ -1,4 +1,4 @@
-﻿using GamexBusinessPage.Services;
+﻿using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace GamexBusinessPage.Pages

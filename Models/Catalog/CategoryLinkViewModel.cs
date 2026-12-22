@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace GamexBusinessPage.Models;
+namespace GamexBusinessPage.Models.Catalog;
 
 public sealed class CategoryLinkViewModel
 {

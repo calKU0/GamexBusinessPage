@@ -64,7 +64,7 @@
         <div class="container">
             <div class="row g-4">
                 <aside class="col-lg-3">
-                    @await Html.PartialAsync("_MachineCategoryList", new GamexBusinessPage.Models.CategoryLinkViewModel(Model.CategoryLinks))
+                    @await Html.PartialAsync("_MachineCategoryList", new GamexBusinessPage.Models.Catalog.CategoryLinkViewModel(Model.CategoryLinks))
                 </aside>
 
                 <section class="col-lg-9" aria-label="Lista maszyn">
@@ -77,10 +77,10 @@
                     }
                     else
                     {
-                        <div class="machine-grid" id="@GamexBusinessPage.Models.CategoryFilterLinks.AllAnchorId">
+                        <div class="machine-grid" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AllAnchorId">
                             @foreach (var category in Model.FilteredCategories)
                             {
-                                <section class="machine-category" id="@GamexBusinessPage.Models.CategoryFilterLinks.AnchorFor(category.Key)">
+                                <section class="machine-category" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AnchorFor(category.Key)">
                                     <div class="machine-category-header">
                                         <h2>@category.DisplayName</h2>
                                     </div>

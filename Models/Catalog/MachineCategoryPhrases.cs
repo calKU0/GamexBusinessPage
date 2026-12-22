@@ -1,4 +1,4 @@
-namespace GamexBusinessPage.Models;
+namespace GamexBusinessPage.Models.Catalog;
 
 /// <summary>
 /// The form of each equipment category that follows "wynajem", as people type it

@@ -1,10 +1,10 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Contact;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;
 using System.Text;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Contact;
 
 public interface IContactEmailService
 {

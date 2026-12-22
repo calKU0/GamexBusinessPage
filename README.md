@@ -167,8 +167,8 @@ Notes:
 ## SEO
 
 - Per-page `title`, `description`, `keywords`, canonical URL and Open Graph tags.
-- JSON-LD structured data assembled by `Services/SchemaBuilder.cs` and
-  `Services/SchemaFactory.cs`: `LocalBusiness` + `GeneralContractor`, `WebSite`,
+- JSON-LD structured data assembled by `Services/Seo/SchemaBuilder.cs` and
+  `Services/Seo/SchemaFactory.cs`: `LocalBusiness` + `GeneralContractor`, `WebSite`,
   `WebPage`, `BreadcrumbList`, `FAQPage`, `ItemList`, `Product`, `Service`,
   `OfferCatalog`, `PostalAddress`, `GeoCoordinates`, `OpeningHoursSpecification`.
 - Consistent NAP (name, address, phone) across the contact bar, footer, contact
@@ -208,9 +208,11 @@ Notes:
 - `Pages/` - Razor Pages (public pages + admin pages).
 - `Pages/Shared/` - layout, breadcrumb, contact form and icon sprite partials.
 - `Styles/` - CSS source files, bundled into `wwwroot/css/site.css` at build time.
-- `Services/` - business services (catalog access, mail, form protection, images, schema builders).
-- `Models/` - catalog and form models.
-- `Services/Booking/`, `Models/Booking/` - bookings: rules, REST API and mail; request, response and settings types.
+- `Models/` and `Services/` - types and logic, split by feature:
+  - `Catalog/` - machines, services, transport and manufacturers: storage, cache and admin edits,
+  - `Booking/` - booking rules, REST API and mail,
+  - `Contact/` - contact form, spam protection and SMTP settings,
+  - `Seo/` - structured data, public addresses and the Markdown version of the site.
 - `Database/` - EF Core context, tables and migrations.
 - `Data/` - editable offer catalogs in JSON format.
 - `wwwroot/` - static assets (generated CSS, JS, images, self-hosted fonts).

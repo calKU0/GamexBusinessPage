@@ -1,10 +1,10 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Caching.Memory;
 using System.Data.Common;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Catalog;
 
 public sealed class CatalogCache
 {

@@ -1,6 +1,6 @@
-using GamexBusinessPage.Models;
-using GamexBusinessPage.Services;
+using GamexBusinessPage.Models.Catalog;
 using GamexBusinessPage.Services.Booking;
+using GamexBusinessPage.Services.Catalog;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace GamexBusinessPage.Pages.Admin;

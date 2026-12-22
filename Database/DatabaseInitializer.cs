@@ -1,4 +1,4 @@
-using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Catalog;
 using Microsoft.EntityFrameworkCore;
 
 namespace GamexBusinessPage.Database;

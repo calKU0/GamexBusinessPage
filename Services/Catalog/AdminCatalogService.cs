@@ -1,6 +1,6 @@
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 
-namespace GamexBusinessPage.Services;
+namespace GamexBusinessPage.Services.Catalog;
 
 public sealed class AdminCatalogService
 {
