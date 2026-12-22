@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using GamexBusinessPage.Services.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +11,14 @@ namespace GamexBusinessPage.Pages.Admin;
 public class LoginModel : PageModel
 {
     private readonly IConfiguration _configuration;
+    private readonly LoginLimiter _limiter;
+    private readonly ILogger<LoginModel> _logger;
 
-    public LoginModel(IConfiguration configuration)
+    public LoginModel(IConfiguration configuration, LoginLimiter limiter, ILogger<LoginModel> logger)
     {
         _configuration = configuration;
+        _limiter = limiter;
+        _logger = logger;
     }
 
     [BindProperty]
@@ -31,6 +36,14 @@ public class LoginModel : PageModel
 
         if (!ModelState.IsValid)
         {
+            return Page();
+        }
+
+        if (!_limiter.TryAttempt(HttpContext.Connection.RemoteIpAddress))
+        {
+            _logger.LogWarning("Too many admin login attempts from {Address}.", HttpContext.Connection.RemoteIpAddress);
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            ModelState.AddModelError(string.Empty, $"Za dużo prób logowania. Spróbuj ponownie za {LoginLimiter.Window.TotalMinutes:0} minut.");
             return Page();
         }
 

@@ -1,0 +1,14 @@
+@model GamexBusinessPage.Models.Catalog.MachineItem
+
+@if (Model.Equipment.Count > 0)
+{
+    <section class="machine-detail-card">
+        <h2>Wyposażenie</h2>
+        <ul class="machine-equipment-list">
+            @foreach (var element in Model.Equipment)
+            {
+                <li>@element</li>
+            }
+        </ul>
+    </section>
+}

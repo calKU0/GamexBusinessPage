@@ -290,33 +290,6 @@
         --bs-gutter-x: 1.5rem;
     }
 
-    .machine-parameters-list {
-        grid-template-columns: 1fr;
-        gap: 0.35rem;
-    }
-
-        .machine-parameters-list dt {
-            font-weight: 600;
-        }
-
-        .machine-parameters-list dd {
-            margin-bottom: 0.75rem;
-        }
-
-    .machine-basic-info dt,
-    .machine-basic-info dd {
-        flex: 0 0 100%;
-        max-width: 100%;
-    }
-
-    .machine-basic-info dt {
-        margin-bottom: 0.15rem;
-    }
-
-    .machine-basic-info dd {
-        margin-bottom: 0.7rem;
-    }
-
     .topbar-meta {
         gap: 1rem;
         font-size: 0.8rem;

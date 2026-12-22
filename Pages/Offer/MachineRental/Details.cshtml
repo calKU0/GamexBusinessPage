@@ -1,10 +1,27 @@
 @page "/oferta/wypozyczenie-maszyn/{slug}"
-@using GamexBusinessPage.Models
+@using GamexBusinessPage.Models.Catalog
 @model GamexBusinessPage.Pages.MachineRental.DetailsModel
+@inject GamexBusinessPage.Models.Booking.BookingFeature BookingFeature
 @{
     var machine = Model.Machine!;
     var images = machine.OrderedImages;
     var descriptionParagraphs = machine.DescriptionParagraphs;
+    var canBook = BookingFeature.IsEnabled && machine.Id > 0;
+
+    // The photo, or the missing calendar, changes which column is the longer one;
+    // the equipment list goes to the other so that both end at a similar height.
+    var equipmentInAside = images.Count > 0 || !canBook;
+
+    var facts = new List<(string Name, string Value)>
+    {
+        ("Marka", machine.Brand ?? ""),
+        ("Model", machine.Model ?? ""),
+        ("Typ", machine.Type ?? ""),
+        ("Rok produkcji", machine.ProductionYear?.ToString() ?? ""),
+        ("Waga", machine.Weight ?? "")
+    };
+    facts.AddRange(machine.Specifications.Select(item => (MachineCatalog.GetSpecificationDisplayName(item.Key), item.Value ?? "")));
+    facts.RemoveAll(fact => string.IsNullOrWhiteSpace(fact.Value));
 }
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
@@ -17,8 +34,8 @@
 
 <div class="machine-details-page">
     <div class="container">
-        <div class="row g-4">
-            <section class="col-lg-12">
+        <div class="machine-layout">
+            <div class="machine-layout-main">
                 <header class="machine-details-header">
                     <p class="machine-card-category">@machine.CategoryDisplayName</p>
                     <h1 class="display-6 fw-bold">@machine.DisplayName</h1>
@@ -26,40 +43,39 @@
                     {
                         <p class="machine-lead">@descriptionParagraphs[0]</p>
                     }
+                    @* On narrow screens the calendar ends up below everything else. *@
+                    @if (canBook)
+                    {
+                        <a class="btn-gamex btn-primary-gamex mt-4 d-lg-none" href="#machine-booking">
+                            <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Sprawdź wolne terminy
+                        </a>
+                    }
                 </header>
 
-                <div class="row g-4">
-                    <div class="col-lg-6">
-                        <!-- Main Image Container -->
+                @if (images.Count > 0)
+                {
+                    <div class="machine-gallery">
                         <div class="machine-details-media">
-                            @if (images.Count > 0)
-                            {
-                                <div class="swiper machine-gallery-main" id="machine-gallery-main">
-                                    <div class="swiper-wrapper">
-                                        @for (var i = 0; i < images.Count; i++)
-                                        {
-                                            var image = images[i];
-                                            <div class="swiper-slide">
-                                                <img src="@Url.Content(image.Path!)" 
-                                                     alt="@machine.DisplayName - @machine.CategoryDisplayName na wynajem w Gamex Olkusz - zdjęcie @(i + 1)" 
-                                                     loading="@(i == 0 ? "eager" : "lazy")" />
-                                            </div>
-                                        }
-                                    </div>
-                                    @if (images.Count > 1)
+                            <div class="swiper machine-gallery-main" id="machine-gallery-main">
+                                <div class="swiper-wrapper">
+                                    @for (var i = 0; i < images.Count; i++)
                                     {
-                                        <div class="swiper-button-next"></div>
-                                        <div class="swiper-button-prev"></div>
+                                        var image = images[i];
+                                        <div class="swiper-slide">
+                                            <img src="@Url.Content(image.Path!)" 
+                                                 alt="@machine.DisplayName - @machine.CategoryDisplayName na wynajem w Gamex Olkusz - zdjęcie @(i + 1)" 
+                                                 loading="@(i == 0 ? "eager" : "lazy")" />
+                                        </div>
                                     }
                                 </div>
-                            }
-                            else
-                            {
-                                <div class="machine-placeholder">Brak zdjęcia</div>
-                            }
+                                @if (images.Count > 1)
+                                {
+                                    <div class="swiper-button-next"></div>
+                                    <div class="swiper-button-prev"></div>
+                                }
+                            </div>
                         </div>
 
-                        <!-- Thumbnail Strip -->
                         @if (images.Count > 1)
                         {
                             <div class="machine-thumbnail-strip">
@@ -79,72 +95,28 @@
                             </div>
                         }
                     </div>
+                }
 
-                    <div class="col-lg-6">
-                        <div class="machine-detail-card">
-                            <h2 class="h5 mb-3">Podstawowe informacje</h2>
-                            <dl class="row mb-0 machine-basic-info gx-2">
-                                @if (!string.IsNullOrWhiteSpace(machine.Brand))
-                                {
-                                    <dt class="col-sm-4">Marka</dt>
-                                    <dd class="col-sm-8">@machine.Brand</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(machine.Model))
-                                {
-                                    <dt class="col-sm-4">Model</dt>
-                                    <dd class="col-sm-8">@machine.Model</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(machine.Type))
-                                {
-                                    <dt class="col-sm-4">Typ</dt>
-                                    <dd class="col-sm-8">@machine.Type</dd>
-                                }
-                                @if (machine.ProductionYear.HasValue)
-                                {
-                                    <dt class="col-sm-4">Rok produkcji</dt>
-                                    <dd class="col-sm-8">@machine.ProductionYear</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(machine.Weight))
-                                {
-                                    <dt class="col-sm-4">Waga</dt>
-                                    <dd class="col-sm-8">@machine.Weight</dd>
-                                }
-                            </dl>
-                        </div>
-
-                        @if (machine.Specifications.Count > 0)
-                        {
-                            <section class="machine-parameters-card">
-                                <h2 class="h5 mb-3">Parametry</h2>
-                                <dl class="machine-parameters-list">
-                                    @foreach (var param in machine.Specifications)
-                                    {
-                                        <dt>@MachineCatalog.GetSpecificationDisplayName(param.Key)</dt>
-                                        <dd>@param.Value</dd>
-                                    }
-                                </dl>
-                            </section>
-                        }
-
-                        @if (machine.Equipment.Count > 0)
-                        {
-                            <section class="machine-equipment-card">
-                                <h2 class="h5 mb-3">Wyposażenie</h2>
-                                <ul class="machine-equipment-list">
-                                    @foreach (var element in machine.Equipment)
-                                    {
-                                        <li>@element</li>
-                                    }
-                                </ul>
-                            </section>
-                        }
-                    </div>
-                </div>
+                @if (facts.Count > 0)
+                {
+                    <section>
+                        <h2 class="visually-hidden">Podstawowe informacje</h2>
+                        <dl class="machine-facts">
+                            @foreach (var (name, value) in facts)
+                            {
+                                <div class="machine-fact">
+                                    <dt>@name</dt>
+                                    <dd>@value</dd>
+                                </div>
+                            }
+                        </dl>
+                    </section>
+                }
 
                 @if (descriptionParagraphs.Count > 1)
                 {
-                    <section class="machine-section machine-about">
-                        <h2 class="h4">O maszynie</h2>
+                    <section class="machine-detail-card machine-about">
+                        <h2>O maszynie</h2>
                         @foreach (var paragraph in descriptionParagraphs.Skip(1))
                         {
                             <p>@paragraph</p>
@@ -152,30 +124,54 @@
                     </section>
                 }
 
+                @if (!equipmentInAside)
+                {
+                    <partial name="_MachineEquipment" model="machine" />
+                }
+            </div>
+
+            <aside class="machine-layout-aside" aria-label="Terminy i kontakt">
+                @if (canBook)
+                {
+                    <partial name="_MachineCalendar" model="machine" />
+                }
+
                 @if (!string.IsNullOrWhiteSpace(machine.RentalOptions))
                 {
-                    <section class="machine-section">
-                        <h2 class="h4">Opcje wynajmu</h2>
+                    <section class="machine-detail-card">
+                        <h2>Opcje wynajmu</h2>
                         <p>@machine.RentalOptions</p>
                     </section>
                 }
 
                 @if (!string.IsNullOrWhiteSpace(machine.Notes))
                 {
-                    <section class="machine-section">
-                        <h2 class="h4">Uwagi</h2>
+                    <section class="machine-detail-card">
+                        <h2>Uwagi</h2>
                         <p>@machine.Notes</p>
                     </section>
                 }
 
-                <section class="machine-contact-section">
-                    <div class="machine-contact-card">
-                        <h2 class="h4">Zapytaj o tę maszynę</h2>
-                        @await Html.PartialAsync("_ContactForm", Model.ContactForm)
-                    </div>
+                @if (equipmentInAside)
+                {
+                    <partial name="_MachineEquipment" model="machine" />
+                }
+
+                <section class="machine-detail-card machine-call">
+                    <h2>@(canBook ? "Wolisz zadzwonić?" : "Zapytaj o termin")</h2>
+                    <p>Opisz nam robotę, a podpowiemy, czy ta maszyna się sprawdzi i jaki osprzęt zabrać na budowę.</p>
+                    <a class="machine-call-number" href="tel:+48601450146">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone-volume"></use></svg>601 450 146
+                    </a>
+                    <p>Pn–Sob 6:00–16:00. Możesz też <a href="#machine-inquiry">napisać przez formularz</a>.</p>
                 </section>
-            </section>
+            </aside>
         </div>
+
+        <section class="machine-contact-card" id="machine-inquiry">
+            <h2 class="h4">Zapytaj o tę maszynę</h2>
+            @await Html.PartialAsync("_ContactForm", Model.ContactForm)
+        </section>
     </div>
 </div>
 
@@ -189,6 +185,10 @@
 }
 
 @section Styles {
+    @if (canBook)
+    {
+        <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+    }
     @* Swiper is pulled in only when there is something to scroll. A machine with
        no photos, or with a single one, needs no carousel, and the CDN stylesheet
        would block rendering of every machine page. *@
@@ -199,6 +199,14 @@
 }
 
 @section Scripts {
+    @if (canBook)
+    {
+        <script src="~/lib/fullcalendar/index.global.min.js" asp-append-version="true" defer></script>
+        <script src="~/lib/fullcalendar/pl.global.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/booking-common.js" asp-append-version="true" defer></script>
+        <script src="~/js/booking-schedule.js" asp-append-version="true" defer></script>
+        <script src="~/js/machine-calendar.js" asp-append-version="true" defer></script>
+    }
     @if (images.Count > 1)
     {
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>

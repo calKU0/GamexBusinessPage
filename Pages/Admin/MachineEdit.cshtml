@@ -74,7 +74,7 @@
                                 <span class="input-group-text bg-dark text-light border-secondary" style="cursor: move;" data-drag-handle>
                                     <i class="fas fa-grip-vertical"></i>
                                 </span>
-                                <input class="form-control bg-dark text-light border-secondary" name="EquipmentItems[@i]" value="@Model.EquipmentItems[i]" />
+                                <input class="form-control bg-dark text-light border-secondary" name="EquipmentItems[@i]" maxlength="500" value="@Model.EquipmentItems[i]" />
                                 <button type="button" class="btn btn-outline-danger" data-remove-equipment>Usuń</button>
                             </div>
                         }
@@ -94,10 +94,10 @@
                                     </span>
                                 </div>
                                 <div class="col-md-5">
-                                    <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[@i].Key" value="@Model.SpecificationItems[i].Key" placeholder="Parametr" />
+                                    <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[@i].Key" maxlength="200" value="@Model.SpecificationItems[i].Key" placeholder="Parametr" />
                                 </div>
                                 <div class="col-md-4">
-                                    <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[@i].Value" value="@Model.SpecificationItems[i].Value" placeholder="Wartość" />
+                                    <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[@i].Value" maxlength="500" value="@Model.SpecificationItems[i].Value" placeholder="Wartość" />
                                 </div>
                                 <div class="col-md-2">
                                     <button type="button" class="btn btn-outline-danger w-100" data-remove-spec>Usuń</button>
@@ -188,7 +188,7 @@
         <span class="input-group-text bg-dark text-light border-secondary" style="cursor: move;" data-drag-handle>
             <i class="fas fa-grip-vertical"></i>
         </span>
-        <input class="form-control bg-dark text-light border-secondary" name="EquipmentItems[__index__]" />
+        <input class="form-control bg-dark text-light border-secondary" name="EquipmentItems[__index__]" maxlength="500" />
         <button type="button" class="btn btn-outline-danger" data-remove-equipment>Usuń</button>
     </div>
 </template>
@@ -201,10 +201,10 @@
             </span>
         </div>
         <div class="col-md-5">
-            <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[__index__].Key" placeholder="Parametr" />
+            <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[__index__].Key" maxlength="200" placeholder="Parametr" />
         </div>
         <div class="col-md-4">
-            <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[__index__].Value" placeholder="Wartość" />
+            <input class="form-control bg-dark text-light border-secondary" name="SpecificationItems[__index__].Value" maxlength="500" placeholder="Wartość" />
         </div>
         <div class="col-md-2">
             <button type="button" class="btn btn-outline-danger w-100" data-remove-spec>Usuń</button>

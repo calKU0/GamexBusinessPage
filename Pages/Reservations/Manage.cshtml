@@ -1,0 +1,99 @@
+@page "/rezerwacja/{token}"
+@using GamexBusinessPage.Services.Booking
+@using GamexBusinessPage.Database
+@model GamexBusinessPage.Pages.Reservations.ManageModel
+@{
+    var booking = Model.Booking;
+    var (statusText, statusClass, statusNote) = booking.Status switch
+    {
+        BookingStatus.Confirmed => ("Potwierdzona", "confirmed", "Termin jest potwierdzony."),
+        BookingStatus.Cancelled => ("Anulowana", "cancelled", "Ta rezerwacja jest nieaktywna."),
+        _ => ("Czeka na potwierdzenie", "pending", "Termin jest zablokowany. Damy znać mailem, gdy biuro go potwierdzi.")
+    };
+}
+
+@await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
+{
+    ("Strona główna", Url.Page("/Index")),
+    ("Rezerwacje", Url.Page("/Reservations/Index")),
+    (booking.Reference, null)
+})
+
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">Rezerwacja @booking.Reference</p>
+        <h1>@booking.Machine!.DisplayName</h1>
+        <p class="lead">@BookingEmails.FormatPeriod(booking.StartsAt, booking.EndsAt)</p>
+    </div>
+</section>
+
+<div class="booking-page">
+    <div class="container">
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+        {
+            <div class="alert @(Model.IsError ? "alert-danger" : "alert-success")" role="alert">@Model.Message</div>
+        }
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <section class="panel booking-panel">
+                    <h2>Szczegóły</h2>
+                    <p>
+                        <span class="booking-status booking-status--@statusClass">@statusText</span>
+                        @statusNote
+                    </p>
+                    <dl class="booking-details">
+                        <dt>Miejsce pracy</dt>
+                        <dd>@booking.SiteAddress</dd>
+                        <dt>Rezerwujący</dt>
+                        <dd>@booking.CustomerName</dd>
+                        <dt>Kontakt</dt>
+                        <dd>@booking.Phone<br />@booking.Email</dd>
+                        @if (!string.IsNullOrWhiteSpace(booking.CustomerNote))
+                        {
+                            <dt>Notatka</dt>
+                            <dd class="booking-note">@booking.CustomerNote</dd>
+                        }
+                    </dl>
+                </section>
+            </div>
+
+            <div class="col-lg-4">
+                <section class="panel booking-panel">
+                    @if (booking.Status != BookingStatus.Cancelled)
+                    {
+                        <h2>Dodaj do kalendarza</h2>
+                        <div class="d-flex flex-column gap-2">
+                            <a class="btn-gamex btn-secondary-gamex" href="/api/bookings/@booking.Token/calendar.ics">Pobierz plik .ics</a>
+                            <a class="btn-gamex btn-secondary-gamex" href="@BookingCalendarFile.GoogleUrl(booking)" target="_blank" rel="noopener noreferrer">Kalendarz Google</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <h2>Nowy termin</h2>
+                        <a class="btn-gamex btn-primary-gamex w-100" asp-page="/Reservations/Index" asp-route-maszyna="@booking.Machine.Slug">Zarezerwuj ponownie</a>
+                    }
+
+                    <p class="booking-privacy">
+                        Zmiana terminu albo pytanie? Zadzwoń: <a href="tel:+48601450146">601 450 146</a>.
+                    </p>
+
+                    @if (Model.CanCancel)
+                    {
+                        <details class="booking-cancel">
+                            <summary>Anuluj rezerwację</summary>
+                            <p>Termin wróci do puli i ktoś inny będzie mógł go zająć.</p>
+                            <form method="post" asp-page-handler="Cancel">
+                                <button type="submit" class="btn-gamex booking-cancel-button">Tak, anuluj</button>
+                            </form>
+                        </details>
+                    }
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+}

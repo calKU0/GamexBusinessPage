@@ -28,6 +28,13 @@ jobs:
     - name: Publish
       run: dotnet publish GamexBusinessPage.csproj --configuration Release --no-build --output ./publish
       
+    # The settings hold passwords, so they live in a repository secret and not in
+    # the repository. jq stops the deployment when the secret is empty or invalid.
+    - name: Write production settings
+      env:
+        APPSETTINGS: ${{ secrets.APPSETTINGS_PRODUCTION }}
+      run: printf '%s' "$APPSETTINGS" | jq -e . > ./publish/appsettings.Production.json
+
     - name: Deploy to FTP
       uses: SamKirkland/FTP-Deploy-Action@v4.3.5
       with:

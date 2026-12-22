@@ -1,0 +1,204 @@
+@page "/admin/bookings"
+@using GamexBusinessPage.Services.Booking
+@model GamexBusinessPage.Pages.Admin.BookingsModel
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    Layout = "_AdminLayout";
+}
+
+<div class="container py-5 text-light admin-page admin-bookings" id="admin-bookings"
+     data-token="@Antiforgery.GetAndStoreTokens(HttpContext).RequestToken">
+    <partial name="_AdminHeader" model="@(new GamexBusinessPage.Pages.Admin.AdminHeaderViewModel("Rezerwacje", "Potwierdzaj, zmieniaj i anuluj rezerwacje maszyn.", new[]
+    {
+        new GamexBusinessPage.Pages.Admin.AdminHeaderAction("Wróć", "/Admin/Index", "btn-gamex btn-secondary-gamex")
+    }))" />
+
+    <div id="bookings-message" class="alert" role="status" hidden></div>
+
+    <section id="failed-mails" class="card bg-dark border-warning text-light rounded-4 p-3 mb-4" aria-labelledby="failed-mails-title" hidden>
+        <h2 class="h6 mb-0" id="failed-mails-title">Niewysłane maile</h2>
+        <ul class="list-unstyled mb-0" id="failed-mails-list"></ul>
+    </section>
+
+    <dl class="booking-stats">
+        <div><dt>Do potwierdzenia</dt><dd id="stat-pending">–</dd></div>
+        <div><dt>Wydania w ciągu 7 dni</dt><dd id="stat-upcoming">–</dd></div>
+        <div><dt>Rezerwacje w tym miesiącu</dt><dd id="stat-month">–</dd></div>
+        <div><dt>Anulowane w tym miesiącu</dt><dd id="stat-cancelled">–</dd></div>
+        <div><dt>Najczęściej rezerwowane</dt><dd class="booking-stats-text" id="stat-machines">–</dd></div>
+    </dl>
+
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+        <div class="btn-group" role="group" aria-label="Widok">
+            <button type="button" class="btn btn-outline-light active" data-view="list" aria-pressed="true">Lista</button>
+            <button type="button" class="btn btn-outline-light" data-view="calendar" aria-pressed="false">Kalendarz</button>
+        </div>
+        <button type="button" class="btn-gamex btn-primary-gamex btn-sm" id="booking-new">Dodaj rezerwację</button>
+    </div>
+
+    <form id="booking-filters" class="row g-3 align-items-end mb-4">
+        <div class="col-md-6 col-lg-3">
+            <label class="form-label" for="filter-search">Szukaj</label>
+            <input id="filter-search" name="search" type="search" class="form-control" placeholder="Nazwisko, telefon, numer" />
+        </div>
+        <div class="col-md-6 col-lg-2">
+            <label class="form-label" for="filter-status">Status</label>
+            <select id="filter-status" name="status" class="form-select">
+                <option value="">Wszystkie</option>
+                <option value="Pending">Do potwierdzenia</option>
+                <option value="Confirmed">Potwierdzone</option>
+                <option value="Cancelled">Anulowane</option>
+            </select>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <label class="form-label" for="filter-machine">Maszyna</label>
+            <select id="filter-machine" name="machineId" class="form-select">
+                <option value="">Wszystkie</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <optgroup label="@category.DisplayName">
+                        @foreach (var machine in category.Machines)
+                        {
+                            <option value="@machine.Id">@machine.DisplayName</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-3 col-lg-2" data-list-only>
+            <label class="form-label" for="filter-from">Od dnia</label>
+            <input id="filter-from" name="from" type="date" class="form-control" />
+        </div>
+        <div class="col-6 col-md-3 col-lg-2" data-list-only>
+            <label class="form-label" for="filter-to">Do dnia</label>
+            <input id="filter-to" name="to" type="date" class="form-control" />
+        </div>
+    </form>
+
+    <div id="bookings-list">
+        <div class="table-responsive mb-3">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" data-sort="created"><button type="button" class="booking-sort">Numer</button></th>
+                        <th scope="col" data-sort="start"><button type="button" class="booking-sort">Termin</button></th>
+                        <th scope="col" data-sort="machine"><button type="button" class="booking-sort">Maszyna</button></th>
+                        <th scope="col" data-sort="customer"><button type="button" class="booking-sort">Klient</button></th>
+                        <th scope="col" data-sort="status"><button type="button" class="booking-sort">Status</button></th>
+                        <th scope="col" class="text-end">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody id="bookings-rows"></tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center gap-3">
+            <span class="text-secondary" id="bookings-count"></span>
+            <div class="btn-group">
+                <button type="button" class="btn btn-sm btn-outline-light" id="page-previous">Poprzednia</button>
+                <button type="button" class="btn btn-sm btn-outline-light" id="page-next">Następna</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-bookings-calendar" id="bookings-calendar-area" hidden>
+        <div id="bookings-calendar" data-opening-hour="@BookingRules.OpeningHour" data-closing-hour="@BookingRules.ClosingHour"></div>
+    </div>
+
+    <div class="modal fade" id="booking-modal" tabindex="-1" aria-labelledby="booking-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <form class="modal-content" id="booking-editor" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="booking-modal-title">Rezerwacja</h2>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger" id="editor-problem" role="alert" hidden></div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label" for="editor-machine">Maszyna</label>
+                            <select id="editor-machine" name="machineId" class="form-select" aria-describedby="editor-error-machineId">
+                                <option value="">Wybierz maszynę</option>
+                                @foreach (var category in Model.Categories)
+                                {
+                                    <optgroup label="@category.DisplayName">
+                                        @foreach (var machine in category.Machines)
+                                        {
+                                            <option value="@machine.Id">@machine.DisplayName</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                            <span class="text-danger" id="editor-error-machineId" data-error="machineId"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="editor-status">Status</label>
+                            <select id="editor-status" name="status" class="form-select">
+                                <option value="Pending">Do potwierdzenia</option>
+                                <option value="Confirmed">Potwierdzona</option>
+                                <option value="Cancelled">Anulowana</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-start">Od</label>
+                            <input id="editor-start" name="startsAt" type="datetime-local" step="3600" class="form-control" aria-describedby="editor-error-startsAt" />
+                            <span class="text-danger" id="editor-error-startsAt" data-error="startsAt"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-end">Do</label>
+                            <input id="editor-end" name="endsAt" type="datetime-local" step="3600" class="form-control" aria-describedby="editor-error-endsAt" />
+                            <span class="text-danger" id="editor-error-endsAt" data-error="endsAt"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-first-name">Imię</label>
+                            <input id="editor-first-name" name="firstName" class="form-control" maxlength="60" aria-describedby="editor-error-firstName" />
+                            <span class="text-danger" id="editor-error-firstName" data-error="firstName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-last-name">Nazwisko</label>
+                            <input id="editor-last-name" name="lastName" class="form-control" maxlength="80" aria-describedby="editor-error-lastName" />
+                            <span class="text-danger" id="editor-error-lastName" data-error="lastName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-email">E-mail</label>
+                            <input id="editor-email" name="email" type="email" class="form-control" maxlength="200" aria-describedby="editor-error-email" />
+                            <span class="text-danger" id="editor-error-email" data-error="email"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-phone">Telefon</label>
+                            <input id="editor-phone" name="phone" type="tel" class="form-control" maxlength="20" aria-describedby="editor-error-phone" />
+                            <span class="text-danger" id="editor-error-phone" data-error="phone"></span>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="editor-address">Miejsce pracy</label>
+                            <input id="editor-address" name="siteAddress" class="form-control" maxlength="250" aria-describedby="editor-error-siteAddress" />
+                            <span class="text-danger" id="editor-error-siteAddress" data-error="siteAddress"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-customer-note">Notatka klienta</label>
+                            <textarea id="editor-customer-note" name="customerNote" rows="4" class="form-control" maxlength="1000" aria-describedby="editor-error-customerNote"></textarea>
+                            <span class="text-danger" id="editor-error-customerNote" data-error="customerNote"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editor-admin-note">Notatka biura (klient jej nie widzi)</label>
+                            <textarea id="editor-admin-note" name="adminNote" rows="4" class="form-control" maxlength="1000" aria-describedby="editor-error-adminNote"></textarea>
+                            <span class="text-danger" id="editor-error-adminNote" data-error="adminNote"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <span class="text-secondary me-auto">Zmiana statusu, terminu, maszyny, miejsca lub adresu e-mail wysyła maila do klienta.</span>
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Zamknij</button>
+                    <button type="submit" class="btn-gamex btn-primary-gamex btn-sm">Zapisz</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+    <script src="~/lib/fullcalendar/index.global.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/fullcalendar/pl.global.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/booking-common.js" asp-append-version="true" defer></script>
+    <script src="~/js/admin-bookings.js" asp-append-version="true" defer></script>
+}

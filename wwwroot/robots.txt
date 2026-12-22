@@ -5,6 +5,10 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 Disallow: /error
+Disallow: /api/
+
+# Customers' own booking pages (/rezerwacje, the public calendar, stays crawlable)
+Disallow: /rezerwacja/
 
 # returnUrl addresses are technical form variants, not separate content
 Disallow: /*?returnUrl=

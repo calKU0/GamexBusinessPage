@@ -346,12 +346,41 @@
    8.4 · Machine card - details
    -------------------------------------------------------------------------- */
 
+/* Two columns: what the machine is on the left, dates and contact on the right.
+   The right one starts level with the title, not below it. */
+.machine-layout {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.machine-layout-main,
+.machine-layout-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    /* Lets the photo carousel shrink with the column. */
+    min-width: 0;
+}
+
+@media (min-width: 992px) {
+    .machine-layout {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 1.75rem;
+    }
+
+    /* Whatever the content, both columns end on the same line. */
+    .machine-layout-main > :last-child,
+    .machine-layout-aside > :last-child {
+        flex-grow: 1;
+    }
+}
+
 .machine-details-header {
-    margin-bottom: 2rem;
+    margin-bottom: 0.5rem;
 }
 
     .machine-details-header h1 {
-        margin-bottom: 0;
+        margin-block: 0;
         font-size: clamp(1.9rem, 4vw, 3.1rem);
         text-transform: uppercase;
         color: var(--concrete-050);
@@ -361,92 +390,99 @@
         margin-bottom: 0.4rem;
     }
 
-.machine-detail-card,
-.machine-parameters-card,
-.machine-equipment-card {
+/* Facts and parameters as tiles. Flex rather than grid, so that the last row
+   fills the width whatever the number of tiles. */
+.machine-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.machine-fact {
+    flex: 1 1 9rem;
+    padding: 0.9rem 1.1rem;
+}
+
+    .machine-fact dt {
+        margin-bottom: 0.2rem;
+        color: var(--concrete-500);
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .machine-fact dd {
+        margin: 0;
+        color: var(--concrete-050);
+        font-size: 1.1rem;
+        font-weight: 600;
+        /* Not "anywhere": a tile then grows to fit its longest word. */
+        overflow-wrap: break-word;
+    }
+
+.machine-detail-card {
     padding: 1.6rem;
     color: var(--concrete-300);
 }
 
-.machine-parameters-card,
-.machine-equipment-card {
-    margin-top: 1.25rem;
-}
+    .machine-detail-card h2 {
+        margin-block: 0 1.1rem;
+        padding-bottom: 0.7rem;
+        border-bottom: 1px solid var(--line-soft);
+        font-size: 1.15rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--hivis-500);
+    }
 
-.machine-detail-card h2,
-.machine-parameters-card h2,
-.machine-equipment-card h2 {
-    margin-bottom: 1.1rem;
-    padding-bottom: 0.7rem;
-    border-bottom: 1px solid var(--line-soft);
-    font-size: 1.15rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--hivis-500);
-}
-
-/* Definition lists: parameters and basic data */
-.machine-basic-info {
-    --bs-gutter-x: 0.75rem;
-    --bs-gutter-y: 0.55rem;
-}
-
-.machine-parameters-list {
-    display: grid;
-    grid-template-columns: minmax(160px, 1fr) 1.6fr;
-    gap: 0.55rem 1.25rem;
-    margin: 0;
-}
-
-.machine-basic-info dt,
-.machine-parameters-list dt {
-    color: var(--concrete-500);
-    font-weight: 500;
-    font-size: 0.92rem;
-    word-break: break-word;
-}
-
-.machine-basic-info dd,
-.machine-parameters-list dd {
-    margin: 0;
-    color: var(--concrete-100);
-    font-weight: 600;
-    word-break: break-word;
-    overflow-wrap: break-word;
-}
-
-.machine-section {
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line-soft);
-}
-
-/* Longer machine description: the paragraphs after the lead. */
-.machine-about p {
-    max-width: 72ch;
-    line-height: 1.75;
-}
-
-    .machine-about p:last-child {
+    .machine-detail-card p:last-child {
         margin-bottom: 0;
     }
 
-    .machine-section h2 {
-        margin-bottom: 0.75rem;
-        text-transform: uppercase;
+/* Longer machine description: the paragraphs after the lead. */
+.machine-about p {
+    line-height: 1.75;
+}
+
+.machine-detail-card .machine-equipment-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    column-gap: 1.5rem;
+}
+
+/* This card is often the one stretched to the end of the column. */
+.machine-call {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+    .machine-call h2 {
+        width: 100%;
     }
 
-.machine-contact-section {
-    margin-top: 3rem;
+    .machine-call p:last-child {
+        margin-bottom: auto;
+    }
+
+.machine-call-number {
+    display: inline-flex;
+    margin-block: auto 0.6rem;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 600;
+    color: var(--concrete-050);
 }
 
 .machine-contact-card {
+    margin-top: 1.75rem;
     padding: clamp(1.5rem, 3vw, 2.25rem);
     box-shadow: var(--shadow-md);
 }
 
     .machine-contact-card h2 {
-        margin-bottom: 1.25rem;
+        margin-block: 0 1.25rem;
         text-transform: uppercase;
     }
 
@@ -462,14 +498,6 @@
     border: 1px solid var(--line);
     border-radius: var(--r-md);
 }
-
-    .machine-details-media:has(.machine-placeholder) {
-        min-height: 340px;
-        aspect-ratio: 16 / 10;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
 
 .machine-gallery-main {
     position: relative;

@@ -1,8 +1,9 @@
-using System.ComponentModel.DataAnnotations;
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Catalog;
 using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Catalog;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.ComponentModel.DataAnnotations;
 
 namespace GamexBusinessPage.Pages.Admin;
 
@@ -87,24 +88,24 @@ public class ServiceEditModel : PageModel
             LoadExistingImages();
 
             // Process new image uploads
-            List<string> newImagePaths = [];
-            if (ImageFiles?.Any(f => f.Length > 0) == true)
+            List<string?> newImagePaths = [];
+            if (ImageFiles.Count > 0)
             {
-                newImagePaths = await _imageService.ProcessAndSaveImagesAsync(
-                    ImageFiles.Where(f => f.Length > 0), 
-                    "services");
+                newImagePaths = await _imageService.ProcessAndSaveImagesAsync(ImageFiles, "services");
             }
 
+            List<ServiceItem>? originalItems = null;
+            var originalIndex = 0;
             if (IsEdit)
             {
-                if (!data.TryGetValue(OriginalServiceCategory!, out var items))
+                if (!data.TryGetValue(OriginalServiceCategory!, out originalItems))
                 {
                     ModelState.AddModelError(string.Empty, "Nie znaleziono kategorii usługi.");
                     LoadExistingImages();
                     return Page();
                 }
 
-                var existing = items.FirstOrDefault(item => string.Equals(item.Name, OriginalServiceName, StringComparison.OrdinalIgnoreCase));
+                var existing = originalItems.FirstOrDefault(item => string.Equals(item.Name, OriginalServiceName, StringComparison.OrdinalIgnoreCase));
                 if (existing is null)
                 {
                     ModelState.AddModelError(string.Empty, "Nie znaleziono usługi do edycji.");
@@ -112,7 +113,8 @@ public class ServiceEditModel : PageModel
                     return Page();
                 }
 
-                items.Remove(existing);
+                originalIndex = originalItems.IndexOf(existing);
+                originalItems.RemoveAt(originalIndex);
             }
 
             if (!data.TryGetValue(categoryKey, out var targetItems))
@@ -129,8 +131,15 @@ public class ServiceEditModel : PageModel
             }
 
             var newItem = await CreateServiceItemAsync(newImagePaths);
-            targetItems.Add(newItem);
+            // An edited item keeps the place it was given on /admin/order.
+            targetItems.Insert(targetItems == originalItems ? originalIndex : targetItems.Count, newItem);
             _catalogService.SaveServiceData(data);
+
+            // Shown by the list, which reads it into its StatusMessage.
+            if (ImageService.DescribeRejected(ImageFiles, newImagePaths) is { } rejected)
+            {
+                TempData["StatusMessage"] = rejected;
+            }
 
             return RedirectToPage("/Admin/Services");
         }
@@ -179,8 +188,9 @@ public class ServiceEditModel : PageModel
                 service.Images[0].IsMain = true;
             }
 
-            _imageService.DeleteImage(imagePath);
+            // The file goes last: if saving fails, the catalog still points to it.
             _catalogService.SaveServiceData(data);
+            _imageService.DeleteImage(imagePath);
 
             return new JsonResult(new { success = true });
         }
@@ -295,7 +305,7 @@ public class ServiceEditModel : PageModel
         }
     }
 
-    private async Task<ServiceItem> CreateServiceItemAsync(List<string> newImagePaths)
+    private async Task<ServiceItem> CreateServiceItemAsync(List<string?> newImagePaths)
     {
         var allImages = new List<CatalogImage>();
 
@@ -310,7 +320,7 @@ public class ServiceEditModel : PageModel
         }
 
         // Add new images
-        foreach (var imagePath in newImagePaths)
+        foreach (var imagePath in newImagePaths.OfType<string>())
         {
             allImages.Add(new CatalogImage 
             { 
@@ -335,7 +345,7 @@ public class ServiceEditModel : PageModel
             {
                 // For preview images, find by the generated path pattern
                 var previewIndex = GetPreviewImageIndex(MainImagePath);
-                if (previewIndex >= 0 && previewIndex < newImagePaths.Count)
+                if (previewIndex >= 0 && previewIndex < newImagePaths.Count && newImagePaths[previewIndex] is not null)
                 {
                     var previewImage = allImages.FirstOrDefault(img => img.Path == newImagePaths[previewIndex]);
                     if (previewImage != null)
@@ -380,9 +390,11 @@ public class ServiceEditModel : PageModel
     public sealed class ServiceEditor
     {
         [Required(ErrorMessage = "Podaj kategorię.")]
+        [StringLength(200, ErrorMessage = "Kategoria może mieć maksymalnie 200 znaków.")]
         public string CategoryKey { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Podaj nazwę usługi.")]
+        [StringLength(300, ErrorMessage = "Nazwa może mieć maksymalnie 300 znaków.")]
         public string Name { get; set; } = string.Empty;
 
         public string? Description { get; set; }

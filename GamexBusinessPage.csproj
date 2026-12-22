@@ -44,19 +44,39 @@
     <PackageReference Include="SkiaSharp" Version="4.159.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Catalog and bookings live in SQL Server. Design is only used by
+         "dotnet ef" to generate migrations and is not published. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- The test project sits inside this one's folder, so the SDK's default globs
+       would otherwise compile it into the site. App_Data holds local mail. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**;App_Data\**</DefaultItemExcludes>
+  </PropertyGroup>
+
   <!--
     SkiaSharp ships its native library for every platform, each with about 100 MB
     of debug symbols, which would add some 340 MB to every FTP upload. The site
     runs on Windows IIS, as a 64-bit or a 32-bit process depending on the app
     pool, so only the win-x64 and win-x86 libraries are published, without
     their symbols.
+
+    runtimes/win/ has to stay: it holds the Windows build of
+    Microsoft.Data.SqlClient, and the site does not start without it.
   -->
   <Target Name="TrimSkiaSharpNativeAssets" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <_UnneededNativeAsset Include="@(ResolvedFileToPublish)"
                             Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('runtimes/'))
                                        And ('%(ResolvedFileToPublish.Extension)' == '.pdb'
-                                            Or !($([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('runtimes/win-x64/'))
+                                            Or !($([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('runtimes/win/'))
+                                                 Or $([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('runtimes/win-x64/'))
                                                  Or $([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('runtimes/win-x86/'))))" />
       <ResolvedFileToPublish Remove="@(_UnneededNativeAsset)" />
     </ItemGroup>

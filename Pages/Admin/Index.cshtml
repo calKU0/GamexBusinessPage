@@ -1,5 +1,6 @@
 @page "/admin"
 @model GamexBusinessPage.Pages.Admin.IndexModel
+@inject GamexBusinessPage.Models.Booking.BookingFeature BookingFeature
 @{
     Layout = "_AdminLayout";
 }
@@ -8,6 +9,18 @@
     <partial name="_AdminHeader" model="@(new GamexBusinessPage.Pages.Admin.AdminHeaderViewModel("Panel administracyjny", "Wybierz sekcję, aby zarządzać ofertą."))" />
 
     <div class="row g-4">
+        @if (BookingFeature.IsEnabled)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 bg-dark border-secondary text-light shadow-sm rounded-4">
+                    <div class="card-body d-flex flex-column">
+                        <h2 class="h5">Rezerwacje</h2>
+                        <p class="text-secondary">Potwierdzaj, zmieniaj i anuluj rezerwacje maszyn.</p>
+                        <a asp-page="/Admin/Bookings" class="btn-gamex btn-primary-gamex mt-auto">Przejdź do rezerwacji</a>
+                    </div>
+                </div>
+            </div>
+        }
         <div class="col-md-6 col-lg-4">
             <div class="card h-100 bg-dark border-secondary text-light shadow-sm rounded-4">
                 <div class="card-body d-flex flex-column">

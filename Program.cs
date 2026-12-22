@@ -1,6 +1,16 @@
+using GamexBusinessPage.Database;
+using GamexBusinessPage.Models.Booking;
+using GamexBusinessPage.Models.Contact;
 using GamexBusinessPage.Services;
-using GamexBusinessPage.Models;
+using GamexBusinessPage.Services.Booking;
+using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Contact;
+using GamexBusinessPage.Services.Security;
+using GamexBusinessPage.Services.Seo;
+using Microsoft.EntityFrameworkCore;
 using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +35,48 @@ builder.Services.AddHttpsRedirection(options => options.RedirectStatusCode = Sta
 // Pages that genuinely can be cached declare it with the [OutputCache] attribute
 // on their models.
 builder.Services.AddOutputCache();
+
+// The database is optional. Without a connection string the offer comes from the
+// JSON files in Data/, as it always did, and everything about bookings is hidden,
+// so the site can be deployed before the server has a database.
+var connectionString = builder.Configuration.GetConnectionString("Gamex");
+var bookingFeature = new BookingFeature(!string.IsNullOrWhiteSpace(connectionString));
+builder.Services.AddSingleton(bookingFeature);
+builder.Services.AddSingleton(new JsonCatalogStore(builder.Environment.ContentRootPath));
+if (bookingFeature.IsEnabled)
+{
+    builder.Services.AddDbContextFactory<GamexDbContext>(options => options.UseSqlServer(
+        connectionString,
+        sql => sql.EnableRetryOnFailure(maxRetryCount: 2, maxRetryDelay: TimeSpan.FromSeconds(1), errorNumbersToAdd: null)));
+    builder.Services.AddSingleton<ICatalogStore, SqlCatalogStore>();
+    builder.Services.AddSingleton<PolishClock>();
+    builder.Services.AddSingleton<BookingEmails>();
+    builder.Services.AddScoped<BookingService>();
+    builder.Services.AddHostedService<BookingMailWorker>();
+}
+else
+{
+    builder.Services.AddSingleton<ICatalogStore>(services => services.GetRequiredService<JsonCatalogStore>());
+}
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.Configure<BookingSettings>(builder.Configuration.GetSection("Booking"));
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(BookingEndpoints.RateLimitPolicy, context =>
+    {
+        var settings = context.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<BookingSettings>>().Value;
+        return RateLimitPartition.GetFixedWindowLimiter(
+            ClientAddress.LimitKey(context.Connection.RemoteIpAddress),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = settings.MaxRequestsPerIp,
+                Window = TimeSpan.FromMinutes(settings.IpWindowMinutes)
+            });
+    });
+});
 builder.Services.AddSingleton<CatalogCache>();
 builder.Services.AddSingleton<InlineStylesheet>();
 builder.Services.AddSingleton<AdminCatalogService>();
@@ -34,6 +86,8 @@ builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"
 builder.Services.Configure<ContactFormSettings>(builder.Configuration.GetSection("ContactForm"));
 builder.Services.Configure<ContactFormProtectionSettings>(builder.Configuration.GetSection("ContactFormProtection"));
 builder.Services.AddDataProtection();
+builder.Services.AddSingleton<FormTimestamp>();
+builder.Services.AddSingleton<LoginLimiter>();
 builder.Services.AddScoped<IContactFormProtectionService, ContactFormProtectionService>();
 builder.Services.AddScoped<IContactEmailService, ContactEmailService>();
 builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
@@ -43,6 +97,19 @@ builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.C
         options.AccessDeniedPath = "/Admin/Login";
         options.Cookie.Name = "GamexAdmin";
         options.ExpireTimeSpan = TimeSpan.FromHours(1);
+
+        // A script calling the API needs a status code, not the login page.
+        var redirectToLogin = options.Events.OnRedirectToLogin;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (!context.Request.Path.StartsWithSegments("/api"))
+            {
+                return redirectToLogin(context);
+            }
+
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
     });
 builder.Services.AddAuthorization(options =>
 {
@@ -51,7 +118,13 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+if (bookingFeature.IsEnabled)
+{
+    DatabaseInitializer.Run(app.Services);
+}
+
 // Configure the HTTP request pipeline.
+app.UseSecurityHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
@@ -115,14 +188,26 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+// IIS with the WebDAV module answers PUT and DELETE with 405 before the site sees
+// them. The bookings panel therefore sends them as POST with X-HTTP-Method-Override.
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/api/admin"),
+    branch => branch.UseHttpMethodOverride());
+
 app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
+
+if (bookingFeature.IsEnabled)
+{
+    app.MapBookingApi();
+}
 
 app.UseOutputCache();
 
@@ -165,6 +250,11 @@ app.MapGet("/sitemap.xml", async (CatalogCache catalogCache, IWebHostEnvironment
         new { Path = "/dotacja", LastModFile = "Pages/Dotation.cshtml", Freq = "yearly", Priority = "0.3" }
     };
 
+    if (bookingFeature.IsEnabled)
+    {
+        staticPages = [.. staticPages, new { Path = "/rezerwacje", LastModFile = "Pages/Reservations/Index.cshtml", Freq = "monthly", Priority = "0.8" }];
+    }
+
     foreach (var page in staticPages)
     {
         var lastMod = ResolveLastModified(environment.ContentRootPath, page.LastModFile);
@@ -195,3 +285,6 @@ app.MapGet("/sitemap.xml", async (CatalogCache catalogCache, IWebHostEnvironment
 });
 
 app.Run();
+
+/// <summary>Lets the test project start the site in memory.</summary>
+public partial class Program;

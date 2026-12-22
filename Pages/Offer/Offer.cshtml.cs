@@ -1,9 +1,7 @@
-using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.OutputCaching;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Pages
 {
@@ -76,11 +74,7 @@ namespace GamexBusinessPage.Pages
                 ["@graph"] = graphNodes
             };
 
-            SchemaJson = JsonSerializer.Serialize(schemaGraph, new JsonSerializerOptions
-            {
-                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-            });
+            SchemaJson = SchemaBuilder.Serialize(schemaGraph);
         }
     }
 }

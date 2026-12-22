@@ -1,5 +1,6 @@
 @page "/oferta/wypozyczenie-maszyn"
 @model GamexBusinessPage.Pages.MachineRental.MachineRentalModel
+@inject GamexBusinessPage.Models.Booking.BookingFeature BookingFeature
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
 {
@@ -43,9 +44,18 @@
                 <a href="tel:+48601450146" class="btn-gamex btn-primary-gamex">
                     <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone-volume"></use></svg>601 450 146
                 </a>
-                <a asp-page="/Contact" asp-fragment="kontakt-formularz" class="btn-gamex btn-secondary-gamex">
-                    <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-file-invoice"></use></svg>Zapytaj o dostępność
-                </a>
+                @if (BookingFeature.IsEnabled)
+                {
+                    <a asp-page="/Reservations/Index" class="btn-gamex btn-secondary-gamex">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Sprawdź wolne terminy
+                    </a>
+                }
+                else
+                {
+                    <a asp-page="/Contact" asp-fragment="kontakt-formularz" class="btn-gamex btn-secondary-gamex">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-file-invoice"></use></svg>Zapytaj o dostępność
+                    </a>
+                }
             </div>
         </div>
     </section>
@@ -54,7 +64,7 @@
         <div class="container">
             <div class="row g-4">
                 <aside class="col-lg-3">
-                    @await Html.PartialAsync("_MachineCategoryList", new GamexBusinessPage.Models.CategoryLinkViewModel(Model.CategoryLinks))
+                    @await Html.PartialAsync("_MachineCategoryList", new GamexBusinessPage.Models.Catalog.CategoryLinkViewModel(Model.CategoryLinks))
                 </aside>
 
                 <section class="col-lg-9" aria-label="Lista maszyn">
@@ -67,10 +77,10 @@
                     }
                     else
                     {
-                        <div class="machine-grid" id="@GamexBusinessPage.Models.CategoryFilterLinks.AllAnchorId">
+                        <div class="machine-grid" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AllAnchorId">
                             @foreach (var category in Model.FilteredCategories)
                             {
-                                <section class="machine-category" id="@GamexBusinessPage.Models.CategoryFilterLinks.AnchorFor(category.Key)">
+                                <section class="machine-category" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AnchorFor(category.Key)">
                                     <div class="machine-category-header">
                                         <h2>@category.DisplayName</h2>
                                     </div>

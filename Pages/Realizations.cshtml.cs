@@ -1,4 +1,4 @@
-﻿using GamexBusinessPage.Services;
+﻿using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.Text.Encodings.Web;
 using System.Text.Json;

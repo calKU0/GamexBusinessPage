@@ -1,0 +1,597 @@
+/* ==========================================================================
+   BOOKING
+   Calendar, booking form, customer's booking page and the admin list.
+
+   Linked only from the pages that need it instead of joining Styles/: that
+   bundle is inlined into every public page, and the calendar is on one of them.
+   Colours come from the tokens in 01-tokens.css, so the high-contrast and
+   light themes apply here as well.
+   ========================================================================== */
+
+:root {
+    --booking-free: color-mix(in srgb, var(--success-text) 16%, transparent);
+    --booking-busy: color-mix(in srgb, var(--danger-text) 42%, transparent);
+    --booking-busy-stripe: color-mix(in srgb, var(--danger-text) 20%, transparent);
+}
+
+/* --- Page --- */
+
+.booking-page {
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+}
+
+.booking-panel {
+    padding: clamp(1.1rem, 2.4vw, 1.9rem);
+}
+
+    .booking-panel h2:not(.fc-toolbar-title) {
+        margin: 0 0 1.25rem;
+        padding-bottom: 0.7rem;
+        border-bottom: 1px solid var(--line-soft);
+        font-size: 1.35rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+.booking-machine {
+    margin-bottom: 1.5rem;
+}
+
+.booking-machine-link {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+}
+
+/* The site's form controls drop the browser's arrow; selects here need one. */
+.booking-page .form-select {
+    padding-right: 2.2rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--concrete-500) 50%), linear-gradient(135deg, var(--concrete-500) 50%, transparent 50%);
+    background-position: right 1.15rem center, right 0.8rem center;
+    background-size: 0.36rem 0.36rem;
+    background-repeat: no-repeat;
+}
+
+.booking-page option,
+.booking-page optgroup {
+    background: var(--asphalt-800);
+    color: var(--concrete-100);
+}
+
+.booking-page input[type="date"] {
+    color-scheme: dark;
+}
+
+body.a11y-light-theme .booking-page input[type="date"] {
+    color-scheme: light;
+}
+
+.booking-page [aria-invalid="true"] {
+    border-color: var(--danger-text);
+}
+
+.booking-empty {
+    margin: 0;
+    padding: clamp(2.5rem, 8vw, 5rem) 1rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-sm);
+    text-align: center;
+    color: var(--concrete-500);
+}
+
+.booking-hint,
+.booking-privacy {
+    margin: 1rem 0 0;
+    font-size: 0.92rem;
+    color: var(--concrete-500);
+}
+
+.booking-error {
+    display: block;
+    font-size: 0.9rem;
+}
+
+    .booking-error:empty,
+    .booking-availability:empty {
+        display: none;
+    }
+
+.booking-availability {
+    margin-bottom: 0;
+    font-weight: 600;
+}
+
+    .booking-availability.is-free {
+        color: var(--success-text);
+    }
+
+    .booking-availability.is-taken {
+        color: var(--danger-text);
+    }
+
+.booking-page [hidden] {
+    display: none !important;
+}
+
+@media (min-width: 992px) {
+    .booking-aside {
+        position: sticky;
+        top: 6.5rem;
+    }
+}
+
+/* --- Legend --- */
+
+.booking-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+}
+
+    .booking-legend li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+.booking-swatch {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-xs);
+}
+
+/* Taken time is also striped, so it does not depend on telling red from green. */
+.booking-swatch--free,
+.fc .booking-slot--free {
+    background: var(--booking-free);
+}
+
+.booking-swatch--partial,
+.fc .booking-slot--partial {
+    background: linear-gradient(135deg, var(--booking-free) 50%, var(--booking-busy) 50%);
+}
+
+.booking-swatch--busy,
+.fc .booking-slot--busy {
+    background: repeating-linear-gradient(135deg, var(--booking-busy) 0 6px, var(--booking-busy-stripe) 6px 12px);
+}
+
+.booking-swatch--selected {
+    background: var(--hivis-600);
+}
+
+/* --- FullCalendar in the site's colours --- */
+
+.fc {
+    --fc-border-color: var(--line);
+    --fc-page-bg-color: var(--asphalt-800);
+    --fc-neutral-bg-color: var(--glass);
+    --fc-today-bg-color: transparent;
+    --fc-highlight-color: var(--hivis-soft);
+    --fc-bg-event-opacity: 1;
+    --fc-now-indicator-color: var(--hivis-600);
+    --fc-event-text-color: var(--asphalt-950);
+    color: var(--concrete-300);
+}
+
+    .fc a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .fc .fc-toolbar {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .fc .fc-toolbar-title {
+        font-size: 1.4rem;
+        text-transform: none;
+    }
+
+        .fc .fc-toolbar-title::first-letter {
+            text-transform: uppercase;
+        }
+
+    .fc .fc-button,
+    .fc .fc-button:disabled {
+        padding: 0.45rem 0.85rem;
+        background: var(--glass);
+        border: 1px solid var(--line-strong);
+        box-shadow: none;
+        font-family: var(--font-display);
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--concrete-100);
+    }
+
+        .fc .fc-button:not(:disabled):hover {
+            background: var(--steel-soft);
+            border-color: var(--steel-500);
+            color: var(--concrete-050);
+        }
+
+        .fc .fc-button:focus-visible {
+            outline: 3px solid var(--hivis-400);
+            outline-offset: 2px;
+            box-shadow: none !important;
+        }
+
+        .fc .fc-button-primary:not(:disabled).fc-button-active {
+            background: var(--hivis-soft);
+            border-color: var(--hivis-600);
+            color: var(--hivis-400);
+        }
+
+    .fc .fc-col-header-cell-cushion {
+        padding: 0.55rem 0.25rem;
+        font-family: var(--font-display);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--concrete-500);
+    }
+
+    .fc .fc-daygrid-day-number {
+        padding: 0.4rem 0.55rem;
+        font-weight: 600;
+        color: var(--concrete-100);
+    }
+
+    /* FullCalendar does not start a selection on a link or on an event, so
+       dragging from the day number or from the chosen period did nothing. The
+       mouse now reaches the day underneath; the keyboard still gets the link. */
+    .fc .fc-daygrid-day-number,
+    .fc .booking-selected {
+        pointer-events: none;
+    }
+
+    .fc .fc-day-today .fc-daygrid-day-number {
+        color: var(--hivis-400);
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+    }
+
+    .fc .fc-timegrid-slot {
+        height: 2.6rem;
+    }
+
+    .fc .fc-timegrid-slot-label-cushion {
+        color: var(--concrete-500);
+    }
+
+    .fc .booking-slot .fc-event-title {
+        margin: 0.45rem 0.55rem;
+        font-size: 0.82rem;
+        font-style: normal;
+        color: var(--concrete-300);
+    }
+
+    .fc .fc-daygrid-day .booking-slot .fc-event-title {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+    }
+
+#booking-calendar .fc-daygrid-day,
+#booking-calendar .fc-timegrid-slot {
+    cursor: pointer;
+}
+
+.fc .booking-selected {
+    background: var(--hivis-600);
+    border-color: var(--hivis-600);
+    font-weight: 700;
+}
+
+    .fc .booking-selected .fc-event-main {
+        color: var(--asphalt-950);
+    }
+
+body.a11y-light-theme .fc .booking-selected .fc-event-main {
+    color: #FFFFFF;
+}
+
+@media (max-width: 575.98px) {
+    .fc .fc-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .fc .fc-toolbar-chunk {
+        display: flex;
+        justify-content: center;
+    }
+
+        .fc .fc-toolbar-chunk > .fc-button-group {
+            flex: 1 1 auto;
+        }
+
+    .fc .fc-button {
+        min-height: 44px;
+    }
+
+    /* Seven columns leave no room for words; colour and pattern stay, and the
+       legend above explains them. */
+    .fc .fc-daygrid-day .booking-slot .fc-event-title,
+    .fc .fc-timeGridWeek-view .booking-slot .fc-event-title {
+        display: none;
+    }
+
+    .fc .fc-daygrid-day-number {
+        padding: 0.25rem 0.35rem;
+    }
+
+    .fc .booking-selected .fc-event-title {
+        font-size: 0.7rem;
+    }
+}
+
+/* --- Calendar on a machine's page: a compact month --- */
+
+/* Holds the room for the calendar while its script loads, so nothing jumps. */
+#machine-calendar {
+    min-height: 21rem;
+}
+
+    #machine-calendar .fc-toolbar {
+        flex-direction: row;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    #machine-calendar .fc-toolbar-title {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-size: 1.2rem;
+        letter-spacing: normal;
+        color: var(--concrete-100);
+    }
+
+    #machine-calendar .fc-daygrid-day {
+        cursor: pointer;
+    }
+
+    #machine-calendar .fc-daygrid-day-frame {
+        min-height: 3.1rem;
+    }
+
+    #machine-calendar .fc-daygrid-day-events {
+        min-height: 0;
+        margin: 0;
+    }
+
+    /* The legend explains the colours; words do not fit in cells this small. */
+    #machine-calendar .booking-slot .fc-event-title {
+        display: none;
+    }
+
+    #machine-calendar .booking-selected {
+        height: 0.5rem;
+        overflow: hidden;
+        font-size: 0;
+    }
+
+.machine-booking-message {
+    margin: 0.9rem 0;
+}
+
+/* --- Status, shared by the customer's page and the admin panel --- */
+
+.booking-status {
+    display: inline-block;
+    margin-right: 0.6rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid currentColor;
+    border-radius: var(--r-pill);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.booking-status--pending {
+    color: var(--hivis-400);
+}
+
+.booking-status--confirmed {
+    color: var(--success-text);
+}
+
+.booking-status--cancelled {
+    color: var(--concrete-500);
+}
+
+/* --- Customer's booking page --- */
+
+.booking-details {
+    display: grid;
+    grid-template-columns: minmax(8rem, auto) 1fr;
+    gap: 0.75rem 1.5rem;
+    margin: 1.5rem 0 0;
+}
+
+    .booking-details dt {
+        color: var(--concrete-500);
+    }
+
+    .booking-details dd {
+        margin: 0;
+        color: var(--concrete-100);
+        overflow-wrap: anywhere;
+    }
+
+.booking-note {
+    white-space: pre-line;
+}
+
+.booking-cancel {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line-soft);
+}
+
+    .booking-cancel summary {
+        cursor: pointer;
+        color: var(--danger-text);
+        font-weight: 600;
+    }
+
+    .booking-cancel p {
+        margin: 0.75rem 0;
+    }
+
+.booking-cancel-button {
+    border-color: var(--danger-text);
+    background: transparent;
+    color: var(--danger-text);
+}
+
+@media (max-width: 575.98px) {
+    .booking-details {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+    }
+
+        .booking-details dd {
+            margin-bottom: 0.85rem;
+        }
+}
+
+/* --- Admin panel --- */
+
+.booking-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1px;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--line);
+    overflow: hidden;
+}
+
+    .booking-stats > div {
+        padding: 1rem 1.25rem;
+        background: var(--asphalt-800);
+    }
+
+    .booking-stats dt {
+        font-weight: 400;
+        font-size: 0.9rem;
+        color: var(--concrete-500);
+    }
+
+    .booking-stats dd {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.9rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--concrete-100);
+    }
+
+    .booking-stats .booking-stats-text {
+        font-family: var(--font-body);
+        font-size: 0.95rem;
+        font-weight: 400;
+        line-height: 1.5;
+    }
+
+.admin-bookings .table-responsive {
+    overflow-x: auto;
+}
+
+.admin-bookings td {
+    white-space: nowrap;
+}
+
+    .admin-bookings td small {
+        display: block;
+        color: var(--concrete-500);
+    }
+
+.booking-sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+}
+
+    .booking-sort:hover,
+    [aria-sort] .booking-sort {
+        color: var(--hivis-400);
+    }
+
+    [aria-sort="ascending"] .booking-sort::after {
+        content: " \2191";
+    }
+
+    [aria-sort="descending"] .booking-sort::after {
+        content: " \2193";
+    }
+
+.admin-bookings .modal-content {
+    border: 1px solid var(--line-strong);
+    background: var(--asphalt-800);
+    color: var(--concrete-300);
+}
+
+.admin-bookings .modal-header,
+.admin-bookings .modal-footer {
+    border-color: var(--line);
+}
+
+.admin-bookings input[type="date"],
+.admin-bookings input[type="datetime-local"] {
+    color-scheme: dark;
+}
+
+.admin-bookings-calendar {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--asphalt-800);
+}
+
+.fc .booking-event {
+    padding: 0.1rem 0.35rem;
+    border-width: 0 0 0 4px;
+    border-style: solid;
+    background: var(--asphalt-600);
+    cursor: pointer;
+}
+
+    .fc .booking-event .fc-event-main,
+    .fc .booking-event .fc-event-title,
+    .fc .booking-event .fc-event-time {
+        color: var(--concrete-100);
+    }
+
+.fc .booking-event--pending {
+    border-color: var(--hivis-500);
+}
+
+.fc .booking-event--confirmed {
+    border-color: var(--success-text);
+}
+
+.fc .booking-event--cancelled {
+    border-color: var(--concrete-700);
+    opacity: 0.6;
+    text-decoration: line-through;
+}
+
+.admin-bookings .btn-group .btn[data-view].active {
+    border-color: var(--hivis-600);
+    background: var(--hivis-soft);
+    color: var(--hivis-400);
+}
