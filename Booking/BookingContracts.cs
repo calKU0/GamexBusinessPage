@@ -103,9 +103,15 @@ public sealed record BookingRow(
 
 public sealed record BookingPage(IReadOnlyList<BookingRow> Items, int Total, int Page, int PageSize);
 
-/// <summary>Filters, sorting and paging of the admin list, bound from the query string.</summary>
+/// <summary>
+/// Filters, sorting and paging of the admin list, bound from the query string. All
+/// nullable: minimal APIs answer 400 when a non-nullable parameter is left out, even
+/// if its property has a default.
+/// </summary>
 public sealed class BookingQuery
 {
+    public const int DefaultPageSize = 20;
+
     public const int MaxPageSize = 500;
 
     public BookingStatus? Status { get; set; }
@@ -122,11 +128,11 @@ public sealed class BookingQuery
     /// <summary>start (default), created, machine, customer or status.</summary>
     public string? Sort { get; set; }
 
-    public bool Desc { get; set; }
+    public bool? Desc { get; set; }
 
-    public int Page { get; set; } = 1;
+    public int? Page { get; set; }
 
-    public int PageSize { get; set; } = 20;
+    public int? PageSize { get; set; }
 }
 
 public sealed record MachineUsage(string MachineName, int Bookings);

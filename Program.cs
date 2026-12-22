@@ -238,7 +238,7 @@ app.MapGet("/sitemap.xml", async (CatalogCache catalogCache, IWebHostEnvironment
 
     if (bookingFeature.IsEnabled)
     {
-        staticPages = [.. staticPages, new { Path = "/rezerwacje", LastModFile = "Pages/Booking/Index.cshtml", Freq = "monthly", Priority = "0.8" }];
+        staticPages = [.. staticPages, new { Path = "/rezerwacje", LastModFile = "Pages/Reservations/Index.cshtml", Freq = "monthly", Priority = "0.8" }];
     }
 
     foreach (var page in staticPages)

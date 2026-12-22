@@ -1,0 +1,203 @@
+@page "/rezerwacje"
+@using GamexBusinessPage.Booking
+@model GamexBusinessPage.Pages.Reservations.IndexModel
+
+@await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
+{
+    ("Strona główna", Url.Page("/Index")),
+    ("Wypożyczalnia maszyn", Url.Page("/Offer/MachineRental/MachineRental")),
+    ("Rezerwacje", null)
+})
+
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">Rezerwacje online</p>
+        <h1>Zarezerwuj <span>maszynę</span></h1>
+        <p class="lead">
+            Wybierz maszynę, zaznacz w kalendarzu wolny termin i zostaw kontakt. Termin od razu blokujemy,
+            a potem dzwonimy, żeby ustalić stawkę i dojazd.
+        </p>
+    </div>
+</section>
+
+<div class="booking-page">
+    <div class="container">
+        @if (Model.Categories.Count == 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                Rezerwacje przez stronę są chwilowo niedostępne. Zadzwoń, sprawdzimy termin od ręki:
+                <a href="tel:+48601450146">601 450 146</a>.
+            </div>
+        }
+        else
+        {
+            <noscript>
+                <div class="alert alert-danger">
+                    Kalendarz wymaga włączonej obsługi JavaScript. Termin zarezerwujesz też telefonicznie:
+                    <a href="tel:+48601450146">601 450 146</a>.
+                </div>
+            </noscript>
+
+            <div class="row g-4" id="booking"
+                 data-opening-hour="@BookingRules.OpeningHour"
+                 data-closing-hour="@BookingRules.ClosingHour"
+                 data-closed-day="@((int)BookingRules.ClosedDay)"
+                 data-first-day="@Model.FirstDay"
+                 data-last-day="@Model.LastDay">
+
+                <div class="col-lg-8">
+                    <section class="panel booking-panel kontakt-form" aria-labelledby="booking-term-title">
+                        <h2 id="booking-term-title">Maszyna i termin</h2>
+
+                        <div class="form-group booking-machine">
+                            <label class="form-label" for="booking-machine">Maszyna</label>
+                            <select id="booking-machine" class="form-select">
+                                <option value="">Wybierz maszynę</option>
+                                @foreach (var category in Model.Categories)
+                                {
+                                    <optgroup label="@category.DisplayName">
+                                        @foreach (var machine in category.Machines.Where(machine => machine.Id > 0))
+                                        {
+                                            <option value="@machine.Id" data-slug="@machine.Slug"
+                                                    selected="@(machine.Id == Model.SelectedMachineId)">@machine.DisplayName</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                            <a class="booking-machine-link" id="booking-machine-link" hidden>Parametry i wyposażenie tej maszyny</a>
+                        </div>
+
+                        <p class="booking-empty" id="booking-empty">Kalendarz pokaże się po wybraniu maszyny.</p>
+
+                        <div id="booking-calendar-area" hidden>
+                            <ul class="booking-legend" aria-label="Oznaczenia w kalendarzu">
+                                <li><span class="booking-swatch booking-swatch--free"></span>Wolne</li>
+                                <li><span class="booking-swatch booking-swatch--partial"></span>Wolna część dnia</li>
+                                <li><span class="booking-swatch booking-swatch--busy"></span>Zajęte</li>
+                                <li><span class="booking-swatch booking-swatch--selected"></span>Twój termin</li>
+                            </ul>
+                            <div id="booking-calendar"></div>
+                            <p class="booking-hint">
+                                Kliknij dzień albo przeciągnij po kilku. Godziny zaznaczysz w widoku tygodnia i dnia.
+                                Na telefonie przytrzymaj dzień i przeciągnij albo wpisz daty w formularzu.
+                            </p>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="col-lg-4">
+                    <section class="panel booking-panel booking-aside" aria-labelledby="booking-form-title">
+                        <form id="booking-form" class="kontakt-form" novalidate>
+                            <h2 id="booking-form-title">Twoja rezerwacja</h2>
+
+                            <div class="row g-3">
+                                <div class="form-group col-7">
+                                    <label class="form-label" for="booking-start-date">Od</label>
+                                    <input type="date" id="booking-start-date" class="form-control" min="@Model.FirstDay" max="@Model.LastDay" aria-describedby="error-startsAt" />
+                                </div>
+                                <div class="form-group col-5">
+                                    <label class="form-label" for="booking-start-hour">Godzina</label>
+                                    <select id="booking-start-hour" class="form-select">
+                                        @for (var hour = BookingRules.OpeningHour; hour < BookingRules.ClosingHour; hour++)
+                                        {
+                                            <option value="@hour">@hour:00</option>
+                                        }
+                                    </select>
+                                </div>
+                                <span class="col-12 text-danger booking-error" id="error-startsAt" data-error="startsAt"></span>
+
+                                <div class="form-group col-7">
+                                    <label class="form-label" for="booking-end-date">Do</label>
+                                    <input type="date" id="booking-end-date" class="form-control" min="@Model.FirstDay" aria-describedby="error-endsAt" />
+                                </div>
+                                <div class="form-group col-5">
+                                    <label class="form-label" for="booking-end-hour">Godzina</label>
+                                    <select id="booking-end-hour" class="form-select">
+                                        @for (var hour = BookingRules.OpeningHour + 1; hour <= BookingRules.ClosingHour; hour++)
+                                        {
+                                            <option value="@hour" selected="@(hour == BookingRules.ClosingHour)">@hour:00</option>
+                                        }
+                                    </select>
+                                </div>
+                                <span class="col-12 text-danger booking-error" id="error-endsAt" data-error="endsAt"></span>
+
+                                <p class="col-12 booking-availability" id="booking-availability" role="status"></p>
+
+                                <div class="form-group col-6">
+                                    <label class="form-label" for="booking-first-name">Imię</label>
+                                    <input id="booking-first-name" name="firstName" class="form-control" maxlength="60" autocomplete="given-name" aria-describedby="error-firstName" />
+                                    <span class="text-danger booking-error" id="error-firstName" data-error="firstName"></span>
+                                </div>
+                                <div class="form-group col-6">
+                                    <label class="form-label" for="booking-last-name">Nazwisko</label>
+                                    <input id="booking-last-name" name="lastName" class="form-control" maxlength="80" autocomplete="family-name" aria-describedby="error-lastName" />
+                                    <span class="text-danger booking-error" id="error-lastName" data-error="lastName"></span>
+                                </div>
+                                <div class="form-group col-12">
+                                    <label class="form-label" for="booking-email">E-mail</label>
+                                    <input type="email" id="booking-email" name="email" class="form-control" maxlength="200" autocomplete="email" aria-describedby="error-email" />
+                                    <span class="text-danger booking-error" id="error-email" data-error="email"></span>
+                                </div>
+                                <div class="form-group col-12">
+                                    <label class="form-label" for="booking-phone">Telefon</label>
+                                    <input type="tel" id="booking-phone" name="phone" class="form-control" maxlength="20" autocomplete="tel" aria-describedby="error-phone" />
+                                    <span class="text-danger booking-error" id="error-phone" data-error="phone"></span>
+                                </div>
+                                <div class="form-group col-12">
+                                    <label class="form-label" for="booking-address">Miejsce pracy</label>
+                                    <input id="booking-address" name="siteAddress" class="form-control" maxlength="250" placeholder="Miejscowość, ulica" aria-describedby="error-siteAddress" />
+                                    <span class="text-danger booking-error" id="error-siteAddress" data-error="siteAddress"></span>
+                                </div>
+                                <div class="form-group col-12">
+                                    <label class="form-label" for="booking-note">Notatka (opcjonalnie)</label>
+                                    <textarea id="booking-note" name="customerNote" rows="3" class="form-control" maxlength="1000" placeholder="Co jest do zrobienia, jaki osprzęt, jaki dojazd" aria-describedby="error-customerNote"></textarea>
+                                    <span class="text-danger booking-error" id="error-customerNote" data-error="customerNote"></span>
+                                </div>
+
+                                <div class="d-none" aria-hidden="true">
+                                    <label for="booking-website">Website</label>
+                                    <input id="booking-website" name="website" autocomplete="off" tabindex="-1" />
+                                </div>
+
+                                <div class="col-12">
+                                    <div class="alert alert-danger" id="booking-problem" role="alert" hidden></div>
+                                    <button type="submit" class="btn-gamex btn-primary-gamex w-100" id="booking-submit">Zarezerwuj</button>
+                                    <p class="booking-privacy">
+                                        Dane wykorzystamy tylko do obsługi tej rezerwacji. Rezerwacja nic nie kosztuje
+                                        i możesz ją anulować linkiem z maila.
+                                    </p>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div id="booking-success" tabindex="-1" hidden>
+                            <h2>Termin zablokowany</h2>
+                            <p>
+                                Numer rezerwacji: <strong id="booking-reference"></strong>. Wysłaliśmy maila
+                                z podsumowaniem. Drugi mail przyjdzie, gdy biuro potwierdzi termin.
+                            </p>
+                            <div class="d-flex flex-column gap-2">
+                                <a class="btn-gamex btn-primary-gamex" id="booking-manage">Zobacz rezerwację</a>
+                                <button type="button" class="btn-gamex btn-secondary-gamex" id="booking-again">Zarezerwuj kolejną maszynę</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    @if (Model.Categories.Count > 0)
+    {
+        <script src="~/lib/fullcalendar/index.global.min.js" asp-append-version="true" defer></script>
+        <script src="~/lib/fullcalendar/pl.global.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/booking-common.js" asp-append-version="true" defer></script>
+        <script src="~/js/booking.js" asp-append-version="true" defer></script>
+    }
+}

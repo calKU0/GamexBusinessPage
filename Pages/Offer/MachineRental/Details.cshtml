@@ -1,6 +1,7 @@
 @page "/oferta/wypozyczenie-maszyn/{slug}"
 @using GamexBusinessPage.Models
 @model GamexBusinessPage.Pages.MachineRental.DetailsModel
+@inject GamexBusinessPage.Booking.BookingFeature BookingFeature
 @{
     var machine = Model.Machine!;
     var images = machine.OrderedImages;
@@ -25,6 +26,12 @@
                     @if (descriptionParagraphs.Count > 0)
                     {
                         <p class="machine-lead">@descriptionParagraphs[0]</p>
+                    }
+                    @if (BookingFeature.IsEnabled && machine.Id > 0)
+                    {
+                        <a class="btn-gamex btn-primary-gamex mt-4" asp-page="/Reservations/Index" asp-route-maszyna="@machine.Slug">
+                            <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Sprawdź terminy i zarezerwuj
+                        </a>
                     }
                 </header>
 

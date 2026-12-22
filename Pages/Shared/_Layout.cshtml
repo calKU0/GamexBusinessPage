@@ -1,5 +1,6 @@
 @inject GamexBusinessPage.Services.CatalogCache CatalogCache
 @inject GamexBusinessPage.Services.InlineStylesheet InlineStylesheet
+@inject GamexBusinessPage.Booking.BookingFeature BookingFeature
 @{
     // The first six equipment categories, in the order set on /admin/order, form the
     // second column of the "Oferta" menu. These are the most searched phrases, and a
@@ -17,6 +18,9 @@
     var ogImage = ViewData["OgImage"] as string
         ?? "https://gamex-olkusz.pl/images/road-renovation-1.webp";
     var preloadHero = ViewData["PreloadHero"] is true;
+
+    // Set by pages whose address is itself a secret (a customer's booking).
+    var isPrivateUrl = ViewData["PrivateUrl"] is true;
 }
 <!DOCTYPE html>
 <html lang="pl">
@@ -26,6 +30,8 @@
     <script>document.documentElement.classList.add("js");</script>
 
     @* Google tag. Production only, so local runs stay out of the statistics. *@
+    @if (!isPrivateUrl)
+    {
     <environment include="Production">
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5SBJMLW4"></script>
         <script>
@@ -34,6 +40,11 @@
             gtag('js', new Date());
         </script>
     </environment>
+    }
+    else
+    {
+        <meta name="referrer" content="no-referrer">
+    }
 
     <title>@ViewData["Title"]</title>
     <meta name="description" content="@ViewData["Description"]">
@@ -214,6 +225,13 @@
                             </div>
                         </li>
 
+                        @if (BookingFeature.IsEnabled)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentPage.StartsWith("/Reservations", StringComparison.OrdinalIgnoreCase) ? "is-active" : "")" asp-page="/Reservations/Index">Rezerwacje</a>
+                            </li>
+                        }
+
                         <li class="nav-item">
                             <a class="nav-link @(IsPage("/Realizations") ? "is-active" : "")" asp-page="/Realizations">Realizacje</a>
                         </li>
@@ -313,6 +331,10 @@
                     <h3 class="footer-title">Nasza oferta</h3>
                     <ul class="footer-links">
                         <li><a asp-page="/Offer/MachineRental/MachineRental">Wynajem maszyn budowlanych</a></li>
+                        @if (BookingFeature.IsEnabled)
+                        {
+                            <li><a asp-page="/Reservations/Index">Rezerwacja maszyn online</a></li>
+                        }
                         <li><a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Koparki">Wynajem koparek</a></li>
                         <li><a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Minikoparki">Wynajem minikoparek</a></li>
                         <li><a asp-page="/Offer/Services/Services">Budowa i remonty dróg</a></li>

@@ -257,10 +257,10 @@ public sealed class BookingService
         }
 
         var total = await bookings.CountAsync(cancellationToken);
-        var pageSize = Math.Clamp(query.PageSize, 1, BookingQuery.MaxPageSize);
-        var page = Math.Clamp(query.Page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
+        var pageSize = Math.Clamp(query.PageSize ?? BookingQuery.DefaultPageSize, 1, BookingQuery.MaxPageSize);
+        var page = Math.Clamp(query.Page ?? 1, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
 
-        var rows = await Sort(bookings, query.Sort, query.Desc)
+        var rows = await Sort(bookings, query.Sort, query.Desc ?? false)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(booking => booking.Machine)

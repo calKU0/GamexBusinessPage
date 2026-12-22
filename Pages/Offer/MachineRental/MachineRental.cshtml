@@ -1,5 +1,6 @@
 @page "/oferta/wypozyczenie-maszyn"
 @model GamexBusinessPage.Pages.MachineRental.MachineRentalModel
+@inject GamexBusinessPage.Booking.BookingFeature BookingFeature
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
 {
@@ -43,9 +44,18 @@
                 <a href="tel:+48601450146" class="btn-gamex btn-primary-gamex">
                     <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone-volume"></use></svg>601 450 146
                 </a>
-                <a asp-page="/Contact" asp-fragment="kontakt-formularz" class="btn-gamex btn-secondary-gamex">
-                    <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-file-invoice"></use></svg>Zapytaj o dostępność
-                </a>
+                @if (BookingFeature.IsEnabled)
+                {
+                    <a asp-page="/Reservations/Index" class="btn-gamex btn-secondary-gamex">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Sprawdź wolne terminy
+                    </a>
+                }
+                else
+                {
+                    <a asp-page="/Contact" asp-fragment="kontakt-formularz" class="btn-gamex btn-secondary-gamex">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-file-invoice"></use></svg>Zapytaj o dostępność
+                    </a>
+                }
             </div>
         </div>
     </section>
