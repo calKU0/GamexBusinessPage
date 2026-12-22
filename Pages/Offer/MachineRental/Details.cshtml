@@ -1,7 +1,7 @@
 @page "/oferta/wypozyczenie-maszyn/{slug}"
 @using GamexBusinessPage.Models
 @model GamexBusinessPage.Pages.MachineRental.DetailsModel
-@inject GamexBusinessPage.Booking.BookingFeature BookingFeature
+@inject GamexBusinessPage.Models.Booking.BookingFeature BookingFeature
 @{
     var machine = Model.Machine!;
     var images = machine.OrderedImages;

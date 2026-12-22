@@ -1,11 +1,12 @@
 using GamexBusinessPage.Database;
 using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Booking;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Net;
 using System.Text;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>Writes the text of every booking e-mail. Sending is BookingMailWorker's job.</summary>
 public sealed class BookingEmails

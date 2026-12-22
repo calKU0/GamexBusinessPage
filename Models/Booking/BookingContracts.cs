@@ -1,7 +1,7 @@
 using GamexBusinessPage.Database;
 using System.ComponentModel.DataAnnotations;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Models.Booking;
 
 /// <summary>Customer details, the same whether typed on the site or by the office.</summary>
 public abstract class BookingDetails

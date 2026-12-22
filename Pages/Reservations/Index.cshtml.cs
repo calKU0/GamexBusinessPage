@@ -1,6 +1,6 @@
-using GamexBusinessPage.Booking;
 using GamexBusinessPage.Models;
 using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Booking;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 

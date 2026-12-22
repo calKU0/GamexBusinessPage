@@ -57,7 +57,7 @@ The application presents:
 - Every machine page has a compact month calendar that passes the picked days to the form.
 - `/rezerwacja/{token}`: the customer's booking, with cancelling, `.ics` and Google Calendar.
 - `/admin/bookings`: list and calendar with filters, sorting, notes, confirming, editing and cancelling.
-- REST API under `/api` (`Booking/BookingEndpoints.cs`); the admin part needs the panel login and an antiforgery header.
+- REST API under `/api` (`Services/Booking/BookingEndpoints.cs`); the admin part needs the panel login and an antiforgery header.
 - A slot is held as soon as it is sent; the office then confirms it. A row lock per
   machine keeps two simultaneous requests from taking the same slot.
 - E-mails go through the `OutboxEmails` table and a background worker, so a mail
@@ -83,7 +83,7 @@ to when the database is unreachable.
 
 `MailPickupDirectory` is for local work: messages are written there as `.eml` files
 instead of being sent. The remaining `Booking` settings and their defaults are in
-`Booking/BookingSettings.cs`.
+`Models/Booking/BookingSettings.cs`.
 
 A new migration after changing the model:
 
@@ -210,6 +210,8 @@ Notes:
 - `Styles/` - CSS source files, bundled into `wwwroot/css/site.css` at build time.
 - `Services/` - business services (catalog access, mail, form protection, images, schema builders).
 - `Models/` - catalog and form models.
+- `Services/Booking/`, `Models/Booking/` - bookings: rules, REST API and mail; request, response and settings types.
+- `Database/` - EF Core context, tables and migrations.
 - `Data/` - editable offer catalogs in JSON format.
 - `wwwroot/` - static assets (generated CSS, JS, images, self-hosted fonts).
 

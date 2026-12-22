@@ -1,12 +1,13 @@
 using GamexBusinessPage.Database;
 using GamexBusinessPage.Models;
+using GamexBusinessPage.Models.Booking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Mail;
 using System.Text;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>
 /// Sends what waits in OutboxEmails and queues reminders. Working in the background

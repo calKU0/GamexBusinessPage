@@ -1,4 +1,5 @@
 using GamexBusinessPage.Database;
+using GamexBusinessPage.Models.Booking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
@@ -6,7 +7,7 @@ using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>Everything that reads or changes bookings goes through here.</summary>
 public sealed class BookingService

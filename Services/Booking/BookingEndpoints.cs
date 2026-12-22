@@ -1,9 +1,10 @@
+using GamexBusinessPage.Models.Booking;
 using GamexBusinessPage.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>
 /// The REST API behind the booking calendar (/api) and the admin panel (/api/admin).

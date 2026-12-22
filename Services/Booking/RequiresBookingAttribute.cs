@@ -1,7 +1,8 @@
+using GamexBusinessPage.Models.Booking;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>
 /// Answers 404 on a booking page while no database is configured. A resource filter

@@ -1,6 +1,6 @@
 using GamexBusinessPage.Database;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Models.Booking;
 
 public enum BookingOutcome
 {

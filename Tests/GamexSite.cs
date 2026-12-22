@@ -1,5 +1,5 @@
-using GamexBusinessPage.Booking;
 using GamexBusinessPage.Database;
+using GamexBusinessPage.Services.Booking;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

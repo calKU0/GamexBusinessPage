@@ -1,6 +1,7 @@
-using GamexBusinessPage.Booking;
 using GamexBusinessPage.Database;
+using GamexBusinessPage.Models.Booking;
 using GamexBusinessPage.Services;
+using GamexBusinessPage.Services.Booking;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;

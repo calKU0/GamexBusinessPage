@@ -1,4 +1,4 @@
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>
 /// When a machine can be booked. Shared by the API, which enforces the rules, and by

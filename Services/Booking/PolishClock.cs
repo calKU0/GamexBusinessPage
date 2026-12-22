@@ -1,4 +1,4 @@
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>Current time in Poland, whatever time zone the server is set to.</summary>
 public sealed class PolishClock

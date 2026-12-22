@@ -1,4 +1,4 @@
-using GamexBusinessPage.Booking;
+using GamexBusinessPage.Services.Booking;
 
 namespace GamexBusinessPage.Tests;
 

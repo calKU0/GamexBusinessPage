@@ -1,4 +1,4 @@
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Models.Booking;
 
 /// <summary>The "Booking" section of appsettings. Every value has a working default.</summary>
 public sealed class BookingSettings

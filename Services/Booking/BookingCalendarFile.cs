@@ -2,7 +2,7 @@ using GamexBusinessPage.Database;
 using System.Globalization;
 using System.Text;
 
-namespace GamexBusinessPage.Booking;
+namespace GamexBusinessPage.Services.Booking;
 
 /// <summary>Puts a booking into the customer's own calendar: an .ics file or a Google link.</summary>
 public static class BookingCalendarFile
