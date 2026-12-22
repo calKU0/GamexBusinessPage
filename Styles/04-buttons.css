@@ -4,8 +4,7 @@
    ========================================================================== */
 
 .btn-gamex,
-.kontakt-submit,
-.machine-card-cta {
+.kontakt-submit {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -66,8 +65,7 @@
 }
 
 /* --- Secondary: glass --- */
-.btn-secondary-gamex,
-.machine-card-cta {
+.btn-secondary-gamex {
     background: var(--glass);
     color: var(--concrete-100);
     border-color: var(--line-strong);
@@ -107,20 +105,6 @@
     padding: 0.55rem 1.1rem;
     font-size: 0.9rem;
 }
-
-/* --- Catalog card button: full width, hi-vis on hover --- */
-.machine-card-cta {
-    width: 100%;
-    padding: 0.7rem 1.2rem;
-    font-size: 0.95rem;
-    letter-spacing: 0.08em;
-}
-
-    .machine-card-cta:hover {
-        background: var(--hivis-grad);
-        border-color: transparent;
-        color: var(--asphalt-950);
-    }
 
 /* --- Form submit --- */
 .kontakt-submit {

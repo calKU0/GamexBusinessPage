@@ -20,7 +20,11 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Admin", "AdminPolicy");
     options.Conventions.AllowAnonymousToPage("/Admin/Login");
 });
-builder.Services.AddRouting(options => options.LowercaseUrls = true);
+builder.Services.AddRouting(options =>
+{
+    options.LowercaseUrls = true;
+    options.ConstraintMap["offerCategory"] = typeof(OfferCategoryConstraint);
+});
 builder.Services.AddMemoryCache();
 // The default status is 307 (temporary), which keeps the http:// address in
 // Google's index. Hosts other than gamex-olkusz.pl still pass through here.
@@ -35,6 +39,7 @@ builder.Services.AddHttpsRedirection(options => options.RedirectStatusCode = Sta
 // Pages that genuinely can be cached declare it with the [OutputCache] attribute
 // on their models.
 builder.Services.AddOutputCache();
+builder.Services.AddPageCompression();
 
 // The database is optional. Without a connection string the offer comes from the
 // JSON files in Data/, as it always did, and everything about bookings is hidden,
@@ -161,6 +166,7 @@ app.Use(async (context, next) =>
 });
 
 app.UseHttpsRedirection();
+app.UsePageCompression();
 
 // Runs ahead of MapStaticAssets, so it also covers files that are not in the
 // build-time manifest: the images the admin panel uploads at runtime.
@@ -214,75 +220,8 @@ app.UseOutputCache();
 // /llms.txt and Markdown versions of the content pages, for AI agents.
 SiteMarkdown.MapEndpoints(app);
 
-app.MapGet("/sitemap.xml", async (CatalogCache catalogCache, IWebHostEnvironment environment, HttpContext context) =>
-{
-    var baseUrl = "https://gamex-olkusz.pl";
-    var sb = new StringBuilder();
-    sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-    sb.AppendLine("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
-
-    static string ResolveLastModified(string contentRootPath, string relativePath)
-    {
-        var fullPath = Path.Combine(contentRootPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        return File.Exists(fullPath)
-            ? File.GetLastWriteTimeUtc(fullPath).ToString("yyyy-MM-dd")
-            : DateTime.UtcNow.ToString("yyyy-MM-dd");
-    }
-
-    static void AppendUrl(StringBuilder builder, string loc, string lastMod, string changeFreq, string priority)
-    {
-        builder.AppendLine("  <url>");
-        builder.AppendLine($"    <loc>{System.Security.SecurityElement.Escape(loc)}</loc>");
-        builder.AppendLine($"    <lastmod>{lastMod}</lastmod>");
-        builder.AppendLine($"    <changefreq>{changeFreq}</changefreq>");
-        builder.AppendLine($"    <priority>{priority}</priority>");
-        builder.AppendLine("  </url>");
-    }
-
-    var staticPages = new[]
-    {
-        new { Path = "/", LastModFile = "Pages/Index.cshtml", Freq = "weekly", Priority = "1.0" },
-        new { Path = "/oferta/wypozyczenie-maszyn", LastModFile = "Pages/Offer/MachineRental/MachineRental.cshtml", Freq = "weekly", Priority = "0.9" },
-        new { Path = "/oferta/uslugi", LastModFile = "Pages/Offer/Services/Services.cshtml", Freq = "weekly", Priority = "0.9" },
-        new { Path = "/oferta/transport", LastModFile = "Pages/Offer/Transport/Transport.cshtml", Freq = "monthly", Priority = "0.8" },
-        new { Path = "/oferta", LastModFile = "Pages/Offer/Offer.cshtml", Freq = "monthly", Priority = "0.8" },
-        new { Path = "/kontakt", LastModFile = "Pages/Contact.cshtml", Freq = "monthly", Priority = "0.7" },
-        new { Path = "/dotacja", LastModFile = "Pages/Dotation.cshtml", Freq = "yearly", Priority = "0.3" }
-    };
-
-    if (bookingFeature.IsEnabled)
-    {
-        staticPages = [.. staticPages, new { Path = "/rezerwacje", LastModFile = "Pages/Reservations/Index.cshtml", Freq = "monthly", Priority = "0.8" }];
-    }
-
-    foreach (var page in staticPages)
-    {
-        var lastMod = ResolveLastModified(environment.ContentRootPath, page.LastModFile);
-        AppendUrl(sb, $"{baseUrl}{page.Path}", lastMod, page.Freq, page.Priority);
-    }
-
-    var catalog = catalogCache.GetMachineCatalog();
-    var machinesLastMod = ResolveLastModified(environment.ContentRootPath, "Data/machines.json");
-
-    foreach (var category in catalog.Categories)
-    {
-        AppendUrl(sb,
-            $"{baseUrl}/oferta/wypozyczenie-maszyn?category={Uri.EscapeDataString(category.Key)}",
-            machinesLastMod, "monthly", "0.7");
-    }
-
-    foreach (var machine in catalog.Machines)
-    {
-        AppendUrl(sb,
-            $"{baseUrl}/oferta/wypozyczenie-maszyn/{machine.Slug}",
-            machinesLastMod, "monthly", "0.6");
-    }
-
-    sb.AppendLine("</urlset>");
-
-    context.Response.ContentType = "application/xml";
-    await context.Response.WriteAsync(sb.ToString());
-});
+app.MapGet("/sitemap.xml", (CatalogCache catalogCache) =>
+    Results.Text(Sitemap.Build(catalogCache, bookingFeature.IsEnabled), "application/xml", Encoding.UTF8));
 
 app.Run();
 

@@ -1,0 +1,28 @@
+@model GamexBusinessPage.Pages.Admin.OfferPageEditor
+
+<div class="col-12">
+    <hr class="border-secondary my-4" />
+    <h5 class="text-light mb-0"><i class="fas fa-file-alt me-2"></i>Podstrona</h5>
+</div>
+<div class="col-12">
+    <label asp-for="PageHeading" class="form-label text-light">Nagłówek i tytuł strony</label>
+    <input asp-for="PageHeading" class="form-control bg-dark text-light border-secondary" />
+    <span asp-validation-for="PageHeading" class="text-danger"></span>
+    <div class="form-text text-white-50">Duży nagłówek na stronie i tytuł w Google, najlepiej do 50 znaków. Puste pole = sama nazwa.</div>
+</div>
+<div class="col-12">
+    <label asp-for="MetaDescription" class="form-label text-light">Opis do Google</label>
+    <textarea asp-for="MetaDescription" class="form-control bg-dark text-light border-secondary" rows="2"></textarea>
+    <span asp-validation-for="MetaDescription" class="text-danger"></span>
+    <div class="form-text text-white-50">Krótki tekst pod tytułem w wynikach wyszukiwania, najlepiej do 155 znaków. Puste pole = utworzy się z opisu na karcie.</div>
+</div>
+<div class="col-12">
+    <label asp-for="PageText" class="form-label text-light">Tekst strony</label>
+    <textarea asp-for="PageText" class="form-control bg-dark text-light border-secondary" rows="18"></textarea>
+    <span asp-validation-for="PageText" class="text-danger"></span>
+    <div class="form-text text-white-50">
+        Pusta linia zaczyna nowy akapit. <code>## Tytuł</code> na początku linii to nagłówek nowej ramki,
+        <code>- tekst</code> to punkt listy, a <code>[tekst](/kontakt)</code> to link do innej strony serwisu.
+        Tekst przed pierwszym nagłówkiem pokazuje się pod tytułem strony.
+    </div>
+</div>

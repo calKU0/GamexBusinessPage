@@ -21,29 +21,30 @@ namespace GamexBusinessPage.Pages.Services
 
         public IReadOnlyList<ServiceCategory> FilteredCategories { get; private set; } = Array.Empty<ServiceCategory>();
 
-        public string? SelectedCategoryKey { get; private set; }
+        public ServiceCategory? Selected { get; private set; }
 
         public IReadOnlyList<CategoryLinkItem> CategoryLinks { get; private set; } = Array.Empty<CategoryLinkItem>();
 
         public string? SchemaJson { get; private set; }
 
-        public void OnGet(string? category)
+        public IActionResult OnGet()
         {
             var catalog = _catalogCache.GetServiceCatalog();
             Categories = catalog.Categories;
 
-            var selected = string.IsNullOrWhiteSpace(category)
-                ? null
-                : Categories.FirstOrDefault(item =>
-                    string.Equals(item.Key, category, StringComparison.OrdinalIgnoreCase));
+            var keys = Categories.Select(item => item.Key).ToList();
+            if (CategoryFilterLinks.MovedTo(Request, OfferUrls.Services, keys) is { } movedTo)
+            {
+                return RedirectPermanent(movedTo);
+            }
 
-            // Only a key that actually matched, so an unknown value falls back to
-            // the full listing with the "all" link marked, rather than leaving
-            // every link inactive.
-            SelectedCategoryKey = selected?.Key;
+            var selectedKey = CategoryFilterLinks.TakeSelected(Request, keys);
+            var selected = Categories.FirstOrDefault(item => item.Key == selectedKey);
+
+            Selected = selected;
             FilteredCategories = selected is null ? Categories : new[] { selected };
 
-            const string listUrl = "https://gamex-olkusz.pl/oferta/uslugi";
+            const string listUrl = SiteUrls.BaseUrl + OfferUrls.Services;
             ViewData["MarkdownUrl"] = SiteMarkdown.MarkdownUrlFor(SiteMarkdown.ServicesPath);
 
             if (selected is not null)
@@ -51,7 +52,7 @@ namespace GamexBusinessPage.Pages.Services
                 ViewData["Title"] = $"{selected.DisplayName} – usługi budowlane i drogowe | GAMEX Olkusz";
                 ViewData["Description"] = $"{selected.DisplayName} – GAMEX Olkusz. Realizacje na terenie Małopolski, Śląska i Świętokrzyskiego. Własne maszyny i operatorzy, wycena w jeden dzień roboczy.";
                 ViewData["Keywords"] = $"{selected.DisplayName.ToLowerInvariant()}, usługi drogowe, GAMEX Olkusz, Małopolska, Śląsk, Świętokrzyskie";
-                ViewData["CanonicalUrl"] = $"{listUrl}?category={Uri.EscapeDataString(selected.Key)}";
+                ViewData["CanonicalUrl"] = SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Services, selected.Key);
             }
             else
             {
@@ -62,44 +63,27 @@ namespace GamexBusinessPage.Pages.Services
             }
 
             CategoryLinks = CategoryFilterLinks.Build(
-                Url,
-                "/Offer/Services/Services",
+                OfferUrls.Services,
                 "Wszystkie usługi",
                 Categories.Select(item => (item.Key, item.DisplayName)),
-                SelectedCategoryKey);
+                selected?.Key);
 
             var baseUrl = "https://gamex-olkusz.pl";
 
             var localBusiness = SchemaFactory.GetLocalBusinessSchema(baseUrl);
 
-            var breadcrumbSchema = new Dictionary<string, object?>
+            var breadcrumbs = new List<(string Name, string Url)>
             {
-                ["@type"] = "BreadcrumbList",
-                ["itemListElement"] = new object[]
-                {
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "ListItem",
-                        ["position"] = 1,
-                        ["name"] = "Strona główna",
-                        ["item"] = $"{baseUrl}/"
-                    },
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "ListItem",
-                        ["position"] = 2,
-                        ["name"] = "Oferta",
-                        ["item"] = $"{baseUrl}/oferta"
-                    },
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "ListItem",
-                        ["position"] = 3,
-                        ["name"] = "Usługi",
-                        ["item"] = $"{baseUrl}/oferta/uslugi"
-                    }
-                }
+                ("Strona główna", $"{baseUrl}/"),
+                ("Oferta", $"{baseUrl}/oferta"),
+                ("Usługi", listUrl)
             };
+            if (selected is not null)
+            {
+                breadcrumbs.Add((selected.DisplayName, SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Services, selected.Key)));
+            }
+
+            var breadcrumbSchema = SchemaBuilder.BuildBreadcrumb([.. breadcrumbs]);
 
             var services = FilteredCategories
                 .SelectMany(serviceCategory => serviceCategory.Services)
@@ -115,21 +99,8 @@ namespace GamexBusinessPage.Pages.Services
                 ["itemListElement"] = services
                     .Select((service, index) =>
                     {
-                        var serviceUrl = $"{baseUrl}/oferta/uslugi#{service.AnchorId}";
-
-                        var serviceItem = new Dictionary<string, object?>
-                        {
-                            ["@type"] = "Service",
-                            ["name"] = service.Name,
-                            ["description"] = service.Description,
-                            ["url"] = serviceUrl,
-                            ["areaServed"] = localBusiness["areaServed"],
-                            ["provider"] = new Dictionary<string, object?>
-                            {
-                                ["@id"] = localBusiness["@id"]
-                            }
-                        };
-
+                        var serviceItem = SchemaFactory.BuildOfferService(
+                            service, baseUrl + OfferUrls.Service(service), service.Description, localBusiness);
 
                         return new Dictionary<string, object?>
                         {
@@ -147,6 +118,8 @@ namespace GamexBusinessPage.Pages.Services
             };
 
             SchemaJson = SchemaBuilder.Serialize(schemaGraph);
+
+            return Page();
         }
     }
 }

@@ -34,9 +34,16 @@
                     <label asp-for="TransportInput.Vehicle" class="form-label text-light">Pojazd</label>
                     <input asp-for="TransportInput.Vehicle" class="form-control bg-dark text-light border-secondary" />
                     <span asp-validation-for="TransportInput.Vehicle" class="text-danger"></span>
+                    <div class="form-text text-white-50">
+                        Z nazwy powstaje adres podstrony, więc zmiana nazwy zmienia też adres.
+                        @if (Model.IsEdit)
+                        {
+                            <a href="/oferta/transport/@GamexBusinessPage.Models.Catalog.MachineCatalog.BuildSlug(Model.OriginalTransportVehicle!)" target="_blank">Zobacz stronę</a>
+                        }
+                    </div>
                 </div>
                 <div class="col-12">
-                    <label asp-for="TransportInput.Description" class="form-label text-light">Opis</label>
+                    <label asp-for="TransportInput.Description" class="form-label text-light">Opis na karcie</label>
                     <textarea asp-for="TransportInput.Description" class="form-control bg-dark text-light border-secondary" rows="3"></textarea>
                 </div>
                 <div class="col-md-6">
@@ -47,6 +54,8 @@
                     <label asp-for="TransportInput.Highlight" class="form-label text-light">Wyróżnienie</label>
                     <input asp-for="TransportInput.Highlight" class="form-control bg-dark text-light border-secondary" />
                 </div>
+
+                <partial name="_OfferPageFields" for="TransportInput" />
 
                 <!-- Images Section -->
                 <div class="col-12">
@@ -108,7 +117,7 @@
                         </div>
                     }
 
-                    <div class="form-text text-muted mt-3">
+                    <div class="form-text text-white-50 mt-3">
                         <i class="fas fa-info-circle me-1"></i>
                         Obsługiwane formaty: JPG, PNG, WebP, GIF. Zdjęcia zostaną automatycznie skonwertowane do WebP i skompresowane.
                     </div>

@@ -66,8 +66,8 @@
 
     <meta name="geo.region" content="PL-MA" />
     <meta name="geo.placename" content="Olkusz, Małopolska" />
-    <meta name="geo.position" content="50.259966;19.603288" />
-    <meta name="ICBM" content="50.259966, 19.603288" />
+    <meta name="geo.position" content="@CompanyAddress.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture);@CompanyAddress.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+    <meta name="ICBM" content="@CompanyAddress.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture), @CompanyAddress.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="@(ViewData["OgType"] ?? "website")" />
@@ -130,9 +130,9 @@
         <div class="gamex-topbar">
             <div class="container">
                 <div class="topbar-meta">
-                    <span><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-location-dot"></use></svg>Osiek 233, 32-300 Osiek</span>
+                    <span><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-location-dot"></use></svg>@CompanyAddress.Text</span>
                     <a href="tel:+48601450146" aria-label="Zadzwoń: +48 601 450 146"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>+48 601 450 146</a>
-                    <span class="topbar-hide-xs"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>Pn–Sob 6:00–16:00</span>
+                    <span class="topbar-hide-xs"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>@OfficeHours.Text</span>
                 </div>
                 <div class="topbar-badge">
                     <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-helmet-safety"></use></svg>
@@ -212,8 +212,7 @@
                                             {
                                                 <li>
                                                     <a class="dropdown-item"
-                                                       asp-page="/Offer/MachineRental/MachineRental"
-                                                       asp-route-category="@category.Key">@category.DisplayName</a>
+                                                       href="@OfferUrls.Category(OfferUrls.Machines, category.Key)">@category.DisplayName</a>
                                                 </li>
                                             }
                                         </ul>
@@ -335,8 +334,8 @@
                         {
                             <li><a asp-page="/Reservations/Index">Rezerwacja maszyn online</a></li>
                         }
-                        <li><a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Koparki">Wynajem koparek</a></li>
-                        <li><a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Minikoparki">Wynajem minikoparek</a></li>
+                        <li><a href="@CatalogCache.GetMachineCatalog().CategoryUrl("Koparki")">Wynajem koparek</a></li>
+                        <li><a href="@CatalogCache.GetMachineCatalog().CategoryUrl("Minikoparki")">Wynajem minikoparek</a></li>
                         <li><a asp-page="/Offer/Services/Services">Budowa i remonty dróg</a></li>
                         <li><a asp-page="/Offer/Transport/Transport">Transport materiałów i maszyn</a></li>
                         <li><a asp-page="/Offer/Offer">Pełna oferta</a></li>
@@ -348,7 +347,7 @@
                     <ul class="footer-contact">
                         <li>
                             <svg class="ico contact-icon" aria-hidden="true" focusable="false"><use href="#i-location-dot"></use></svg>
-                            <address class="mb-0">Osiek 233<br />32-300 Osiek</address>
+                            <address class="mb-0">@CompanyAddress.Street<br />@CompanyAddress.PostalCode @CompanyAddress.City</address>
                         </li>
                         <li>
                             <svg class="ico contact-icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
@@ -360,7 +359,7 @@
                         </li>
                         <li>
                             <svg class="ico contact-icon" aria-hidden="true" focusable="false"><use href="#i-clock"></use></svg>
-                            <span>Pon.–sob. 6:00–16:00</span>
+                            <span>Pn–Pt @OfficeHours.Weekdays<br />Sob @OfficeHours.Saturday<br />Niedziela nieczynne</span>
                         </li>
                     </ul>
                 </div>

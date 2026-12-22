@@ -59,6 +59,8 @@ public sealed class GamexDbContext : DbContext
         {
             entity.ToTable("Services");
             entity.Property(service => service.Name).HasMaxLength(300);
+            entity.Property(service => service.PageHeading).HasMaxLength(200);
+            entity.Property(service => service.MetaDescription).HasMaxLength(300);
             entity.HasOne(service => service.Category).WithMany().HasForeignKey(service => service.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasMany(service => service.Images).WithOne().HasForeignKey("ServiceId").IsRequired();
         });
@@ -67,6 +69,8 @@ public sealed class GamexDbContext : DbContext
         {
             entity.ToTable("Transport");
             entity.Property(transport => transport.Vehicle).HasMaxLength(300);
+            entity.Property(transport => transport.PageHeading).HasMaxLength(200);
+            entity.Property(transport => transport.MetaDescription).HasMaxLength(300);
             entity.Property(transport => transport.WeightLimit).HasMaxLength(100);
             entity.HasOne(transport => transport.Category).WithMany().HasForeignKey(transport => transport.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasMany(transport => transport.Images).WithOne().HasForeignKey("TransportId").IsRequired();

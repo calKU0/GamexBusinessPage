@@ -101,7 +101,7 @@
     </div>
 
     <div class="admin-bookings-calendar" id="bookings-calendar-area" hidden>
-        <div id="bookings-calendar" data-opening-hour="@BookingRules.OpeningHour" data-closing-hour="@BookingRules.ClosingHour"></div>
+        <div id="bookings-calendar" data-hours="@OfficeHours.Json" data-opening-hour="@OfficeHours.Earliest" data-closing-hour="@OfficeHours.Latest"></div>
     </div>
 
     <div class="modal fade" id="booking-modal" tabindex="-1" aria-labelledby="booking-modal-title" aria-hidden="true">

@@ -13,7 +13,7 @@ Disallow: /rezerwacja/
 # returnUrl addresses are technical form variants, not separate content
 Disallow: /*?returnUrl=
 
-# Category views (?category=) are deliberately crawlable - they have their own
-# titles, descriptions and canonical URLs, and they link through to machine pages.
+# Category pages (/oferta/uslugi/roboty-ziemne) have their own titles and canonical URLs.
+# Their old ?category= addresses stay crawlable, so that Google sees the redirect.
 
 Sitemap: https://gamex-olkusz.pl/sitemap.xml

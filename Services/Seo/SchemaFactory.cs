@@ -52,23 +52,23 @@ namespace GamexBusinessPage.Services.Seo
                 },
                 ["sameAs"] = new[]
                 {
-                    "https://www.facebook.com/profile.php?id=61564522035028",
+                    "https://www.facebook.com/profile.php?id=61596828683283",
                 },
                 ["hasMap"] = "https://maps.google.com/?cid=15947678854369938753",
                 ["address"] = new Dictionary<string, object?>
                 {
                     ["@type"] = "PostalAddress",
-                    ["streetAddress"] = "Osiek 233",
-                    ["addressLocality"] = "Osiek",
-                    ["postalCode"] = "32-300",
+                    ["streetAddress"] = CompanyAddress.Street,
+                    ["addressLocality"] = CompanyAddress.City,
+                    ["postalCode"] = CompanyAddress.PostalCode,
                     ["addressRegion"] = "małopolskie",
                     ["addressCountry"] = "PL"
                 },
                 ["geo"] = new Dictionary<string, object?>
                 {
                     ["@type"] = "GeoCoordinates",
-                    ["latitude"] = 50.259966,
-                    ["longitude"] = 19.603288
+                    ["latitude"] = CompanyAddress.Latitude,
+                    ["longitude"] = CompanyAddress.Longitude
                 },
                 ["contactPoint"] = new[]
                 {
@@ -84,13 +84,8 @@ namespace GamexBusinessPage.Services.Seo
                 },
                 ["openingHoursSpecification"] = new[]
                 {
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "OpeningHoursSpecification",
-                        ["dayOfWeek"] = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" },
-                        ["opens"] = "06:00",
-                        ["closes"] = "16:00"
-                    }
+                    BuildOpeningHours(OfficeHours.Weekdays, "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"),
+                    BuildOpeningHours(OfficeHours.Saturday, "Saturday")
                 },
                 ["areaServed"] = new object[]
                 {
@@ -130,6 +125,37 @@ namespace GamexBusinessPage.Services.Seo
                 }
             };
         }
+
+        /// <summary>A service or a means of transport, without prices: they are set per job.</summary>
+        public static Dictionary<string, object?> BuildOfferService(
+            OfferItem item, string url, string? description, Dictionary<string, object?> localBusiness)
+        {
+            var schema = new Dictionary<string, object?>
+            {
+                ["@type"] = "Service",
+                ["name"] = item.DisplayName,
+                ["serviceType"] = item.CategoryDisplayName,
+                ["url"] = url,
+                ["description"] = description,
+                ["provider"] = new Dictionary<string, object?> { ["@id"] = localBusiness["@id"] },
+                ["areaServed"] = localBusiness["areaServed"]
+            };
+
+            if (!string.IsNullOrWhiteSpace(item.MainImagePath))
+            {
+                schema["image"] = SiteUrls.BaseUrl + item.MainImagePath;
+            }
+
+            return schema;
+        }
+
+        private static Dictionary<string, object?> BuildOpeningHours(DayHours hours, params string[] days) => new()
+        {
+            ["@type"] = "OpeningHoursSpecification",
+            ["dayOfWeek"] = days,
+            ["opens"] = $"{hours.Opens:00}:00",
+            ["closes"] = $"{hours.Closes:00}:00"
+        };
 
         private static Dictionary<string, object?> BuildOffer(string name, string description, string url)
         {

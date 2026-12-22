@@ -51,40 +51,14 @@ public sealed class TransportCategory
     public IReadOnlyList<TransportItem> Transports { get; }
 }
 
-public sealed class TransportItem
+public sealed class TransportItem : OfferItem
 {
-    /// <summary>Database key; 0 when the catalog is read from JSON or the item is new.</summary>
-    [JsonIgnore]
-    public int Id { get; set; }
-
     [JsonPropertyName("vehicle")]
     public string? Vehicle { get; set; }
-
-    [JsonPropertyName("description")]
-    public string? Description { get; set; }
-
-    [JsonPropertyName("images")]
-    public List<CatalogImage> Images { get; set; } = [];
 
     [JsonPropertyName("weight_limit")]
     public string? WeightLimit { get; set; }
 
-    [JsonPropertyName("highlight")]
-    public string? Highlight { get; set; }
-
     [JsonIgnore]
-    public string? CategoryKey { get; set; }
-
-    [JsonIgnore]
-    public string? CategoryDisplayName { get; set; }
-
-    [JsonIgnore]
-    public string? MainImagePath
-    {
-        get
-        {
-            return Images.FirstOrDefault(image => image.IsMain)?.Path
-                ?? Images.FirstOrDefault()?.Path;
-        }
-    }
+    public override string DisplayName => Vehicle ?? string.Empty;
 }

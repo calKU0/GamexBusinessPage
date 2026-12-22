@@ -1,0 +1,21 @@
+@using GamexBusinessPage.Models.Catalog
+@model IEnumerable<CatalogImage>
+@{
+    // The company's own photos need no credit, so usually nothing is written here.
+    var samples = Model.Select(image => SamplePhotos.Find(image.Path)).OfType<SamplePhoto>().ToList();
+}
+@foreach (var photo in samples)
+{
+    <p class="photo-credit">
+        Zdjęcie poglądowe. Fot. @photo.Author,
+        <a href="@photo.SourceUrl" target="_blank" rel="noopener nofollow">Wikimedia Commons</a>,
+        @if (photo.License is { } license)
+        {
+            <a href="@license.Url" target="_blank" rel="noopener nofollow license">@license.Name</a>
+        }
+        else
+        {
+            <text>domena publiczna</text>
+        }
+    </p>
+}

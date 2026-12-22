@@ -17,9 +17,7 @@
     // The page is cached for an hour, so "today" cannot come from the server.
     var today = common.polishToday();
     var schedule = common.createSchedule({
-        openingHour: Number(root.dataset.openingHour),
-        closingHour: Number(root.dataset.closingHour),
-        closedDay: Number(root.dataset.closedDay),
+        hours: JSON.parse(root.dataset.hours),
         firstDay: common.addDays(today, 1),
         lastDay: common.addDays(today, Number(root.dataset.horizonDays))
     });

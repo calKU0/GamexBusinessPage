@@ -1,0 +1,31 @@
+@model GamexBusinessPage.Models.Catalog.OfferCard
+
+<a class="machine-card" href="@Model.Url">
+    <div class="machine-card-media">
+        @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+        {
+            <img src="@Url.Content(Model.ImagePath)" alt="@Model.ImageAlt" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <div class="machine-placeholder">Zdjęcie wkrótce</div>
+        }
+    </div>
+    <div class="machine-card-body">
+        <p class="machine-card-category">@Model.Category</p>
+        <h3>@Model.Title</h3>
+        @if (!string.IsNullOrWhiteSpace(Model.Text))
+        {
+            <p class="machine-card-text">@Model.Text</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Fact))
+        {
+            <p class="machine-card-fact">@Model.Fact</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Highlight))
+        {
+            <span class="machine-card-highlight">@Model.Highlight</span>
+        }
+        <span class="machine-card-more">Zobacz szczegóły<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></span>
+    </div>
+</a>

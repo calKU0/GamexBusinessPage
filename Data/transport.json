@@ -1,38 +1,78 @@
 {
-  "Materia\u0142y sypkie": [
+  "Materiały sypkie": [
     {
       "vehicle": "Samochody 4-osiowe",
-      "description": "Sprawny transport kruszyw, piasku i ziemi na place budowy.",
-      "images": [],
-      "weight_limit": "17 ton"
+      "weight_limit": "17 ton",
+      "description": "Wywrotki do piasku, kruszywa, ziemi i gruzu. Dobre na budowy domów i nieutwardzone place.",
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/samochody-4-osiowe.webp"
+        }
+      ],
+      "page_heading": "Wywrotki: kruszywo, piasek, ziemia – Olkusz",
+      "page_text": "Wozimy kruszywo, piasek, ziemię i gruz czteroosiowymi wywrotkami o ładowności 17 ton. Obsługujemy budowy domów, dróg i place w Olkuszu, okolicy i sąsiednich województwach.\n\n## Kiedy czteroosiówka jest najlepsza\n\nCztery osie rozkładają ciężar, więc auto radzi sobie na nieutwardzonym placu lepiej niż zestaw z naczepą i potrzebuje mniej miejsca do zawrócenia. To dobry wybór na większość budów domów i na wywóz ziemi z wykopu.\n\nDla orientacji: 17 ton to około 10 metrów sześciennych piasku. Dokładna ilość zależy od materiału i jego wilgotności, bo mokry waży wyraźnie więcej.\n\n## Co przewozimy\n\n- piasek, pospółkę i kruszywo na podbudowy,\n- ziemię z wykopów i [humus](/oferta/uslugi/zbieranie-humusu),\n- gruz i destrukt asfaltowy po [frezowaniu](/oferta/uslugi/frezowanie-nawierzchni).\n\n## Załadunek też po naszej stronie\n\nJeśli na placu nie ma czym ładować, przyjedziemy z [koparko-ładowarką](/oferta/wypozyczenie-maszyn/koparko-ladowarki) albo [koparką](/oferta/wypozyczenie-maszyn/koparki) i operatorem. Zajmiemy się również całą robotą, na przykład [wykopami pod fundamenty](/oferta/uslugi/wykopy-pod-fundamenty) z wywozem ziemi.\n\n## Ile kursów potrzeba\n\nPrzykład: podbudowa o grubości 30 cm na powierzchni 100 m² to 30 m³ zagęszczonego kruszywa. Waży około 55–60 ton, czyli trzeba czterech kursów. Przy ziemi z wykopu liczy się podobnie, tylko trzeba pamiętać, że po wykopaniu zajmuje więcej miejsca niż w gruncie. Nie musisz tego liczyć sam. Podaj wymiary i grubość warstwy, a policzymy kursy za Ciebie.\n\n## Zanim zamówisz\n\nSprawdź, czy ciężkie auto dojedzie: szerokość bramy, zakręty, ograniczenia tonażu na drodze i przewody nad wjazdem. Podniesiona skrzynia potrzebuje sporo miejsca nad sobą. Do wyceny podaj, co wieziemy, ile, skąd i dokąd. Przy bardzo dużych ilościach taniej może wyjść [ciągnik siodłowy](/oferta/transport/ciagniki-siodlowe).",
+      "meta_description": "Wywrotki 4-osiowe o ładowności 17 ton. Transport kruszywa, piasku, ziemi i gruzu na budowę i z budowy. Własne auta i kierowcy, Olkusz i okolice."
     },
     {
-      "vehicle": "Ci\u0105gniki siod\u0142owe",
-      "description": "Transport du\u017Cych ilo\u015Bci materia\u0142\u00F3w sypkich w kr\u00F3tkim czasie.",
-      "images": [],
+      "vehicle": "Ciągniki siodłowe",
       "weight_limit": "26 ton",
-      "highlight": ""
+      "description": "Kruszywo, piasek i ziemia w dużych ilościach. Mniej kursów i niższy koszt jednej tony.",
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/ciagniki-siodlowe.webp"
+        }
+      ],
+      "highlight": "",
+      "page_heading": "Transport kruszyw i ziemi do 26 ton – Olkusz",
+      "page_text": "Przy dużych ilościach materiału wozimy ciągnikami siodłowymi z naczepą, po 26 ton w jednym kursie. Mniej kursów oznacza niższy koszt tony i mniejszy ruch na budowie.\n\n## Kiedy zestaw się opłaca\n\nW jednym kursie jedzie o połowę więcej niż [wywrotką czteroosiową](/oferta/transport/samochody-4-osiowe). Im dłuższa trasa i większa ilość, tym bardziej to widać. Dlatego zestawy wysyłamy na budowy dróg, place, hale i wszędzie tam, gdzie potrzeba setek ton kruszywa.\n\n## Kiedy lepsza będzie wywrotka\n\nCiągnik z naczepą jest długi. Potrzebuje utwardzonego dojazdu, szerokiej bramy i miejsca, żeby zawrócić. Na świeżo rozkopaną działkę albo w wąską osiedlową uliczkę lepiej wysłać auto czteroosiowe. Nie musisz tego rozstrzygać sam, wystarczy, że opiszesz dojazd.\n\n## Co wozimy\n\n- kruszywa i tłuczeń na podbudowy,\n- piasek i pospółkę,\n- ziemię z [dużych wykopów](/oferta/uslugi/wykopy-szerokoprzestrzenne) i na [nasypy](/oferta/uslugi/nasypy).\n\n## Stałe dostawy na budowę\n\nPrzy większych robotach ważniejsza od jednego kursu jest regularność. Ustalamy, ile ton dziennie potrzebuje budowa, i do tego dobieramy liczbę samochodów. Flota jest nasza, więc nie czekamy na wolny termin u przewoźnika.\n\n## Jak przygotować plac na dostawę\n\n- twardy, równy grunt, na którym długi zestaw nie ugrzęźnie,\n- miejsce do zawrócenia albo osobny wyjazd,\n- osobna pryzma na każdy rodzaj kruszywa, żeby frakcje się nie mieszały,\n- odstęp od krawędzi wykopu i od przewodów nad placem.\n\nDobrze, jeśli na miejscu jest maszyna, która odsunie materiał przed kolejnym kursem. Możemy przysłać własną [koparko-ładowarkę](/oferta/wypozyczenie-maszyn/koparko-ladowarki) z operatorem.\n\n## Co podać do wyceny\n\nRodzaj materiału, łączną ilość, miejsce załadunku i rozładunku oraz tempo, w jakim ma przyjeżdżać.",
+      "meta_description": "Transport kruszyw, piasku i ziemi ciągnikami siodłowymi, 26 ton w jednym kursie. Na duże budowy i dłuższe trasy. Olkusz, Małopolska, Śląsk."
     }
   ],
   "Transport niskopodwoziowy i laweta": [
     {
       "vehicle": "Naczepa niskopodwoziowa",
-      "description": "Bezpieczny przew\u00F3z maszyn budowlanych i gabaryt\u00F3w.",
-      "images": [],
-      "weight_limit": "25 ton"
+      "weight_limit": "25 ton",
+      "description": "Przewóz koparek, walców, rozkładarek i innych ciężkich maszyn własnym zestawem z niską platformą.",
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/naczepa-niskopodwoziowa.webp"
+        }
+      ],
+      "page_heading": "Transport niskopodwoziowy maszyn – Olkusz",
+      "page_text": "Przewozimy maszyny budowlane i inne ciężkie, wysokie ładunki naczepą niskopodwoziową o ładowności 25 ton. Na co dzień wozimy nią własny sprzęt, więc wiemy, jak go załadować i zabezpieczyć.\n\n## Po co niska platforma\n\nKoparka czy rozkładarka ustawiona na zwykłej naczepie byłaby za wysoka, żeby bezpiecznie przejechać pod wiaduktem. Niskie podwozie zostawia zapas wysokości, a niżej położony środek ciężkości poprawia stabilność na zakrętach. Maszyna wjeżdża na naczepę po najazdach.\n\n## Co przewozimy\n\n- koparki gąsienicowe i kołowe do 25 ton,\n- walce, rozkładarki asfaltu i frezarki drogowe,\n- przesiewacze, ładowarki i wozidła,\n- inne ciężkie ładunki, na przykład elementy konstrukcji i zbiorniki.\n\nDo mniejszych maszyn, do 13 ton, wystarczy [laweta 3-osiowa](/oferta/transport/laweta-3-osiowa).\n\n## Co musimy wiedzieć\n\nPodaj markę i model maszyny albo jej masę, długość, szerokość i wysokość z osprzętem. Ładunek szerszy lub cięższy, niż pozwalają przepisy, wymaga zezwolenia, a to wpływa na termin. Powiedz też, czy maszyna jest sprawna i wjedzie o własnych siłach.\n\nWażne jest również miejsce rozładunku: zestaw jest długi i potrzebuje twardego, równego podłoża.\n\n## Jak przygotować maszynę do przewozu\n\n- oczyść gąsienice lub koła z błota, bo gubione na drodze jest niebezpieczne,\n- przygotuj osobno łyżki i osprzęt, który nie jest zamontowany,\n- sprawdź, czy nic nie cieknie i czy hamulec postojowy trzyma,\n- zostaw kluczyki i dokumenty maszyny na miejscu,\n- zapewnij dojazd i miejsce na rozłożenie najazdów.\n\nDzięki temu załadunek idzie sprawnie, a zestaw nie blokuje drogi ani wjazdu na budowę.\n\n## Maszyna razem z transportem\n\nJeśli dopiero szukasz sprzętu, zajrzyj do [wypożyczalni maszyn](/oferta/wypozyczenie-maszyn). Wynajmujemy koparki, walce i rozkładarki z operatorem i sami dowozimy je na budowę.",
+      "meta_description": "Transport maszyn budowlanych naczepą niskopodwoziową do 25 ton: koparki, walce, rozkładarki, frezarki. Własny zestaw, Olkusz, Małopolska, Śląsk."
     },
     {
       "vehicle": "Laweta 3-osiowa",
-      "description": "Elastyczny transport mniejszych maszyn i urz\u0105dze\u0144.",
-      "images": [],
-      "weight_limit": "13 ton"
+      "weight_limit": "13 ton",
+      "description": "Przewóz minikoparek, koparko-ładowarek, małych walców i maszyn rolniczych, także przy ciasnym dojeździe.",
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/laweta-3-osiowa.webp"
+        }
+      ],
+      "page_heading": "Laweta do maszyn budowlanych – Olkusz",
+      "page_text": "Lawetą 3-osiową przewozimy maszyny i urządzenia do 13 ton. Jest krótsza i zwrotniejsza niż [zestaw niskopodwoziowy](/oferta/transport/naczepa-niskopodwoziowa), dlatego sprawdza się przy mniejszym sprzęcie i ciaśniejszych dojazdach.\n\n## Co się na niej zmieści\n\n- minikoparki i midikoparki,\n- koparko-ładowarki, na przykład JCB 3CX i 4CX,\n- małe walce, zagęszczarki i miniładowarki,\n- ciągniki i maszyny rolnicze,\n- inne urządzenia, które trudno przewieźć zwykłym autem.\n\nKoparko-ładowarka może wprawdzie jechać po drodze sama, ale powoli. Na dalszą trasę laweta jest szybsza i nie zużywa opon ani motogodzin.\n\n## Przewóz Twojej maszyny\n\nWozimy nie tylko sprzęt z naszej wypożyczalni. Przewieziemy maszynę między budowami, do serwisu albo po zakupie. Powiedz od razu, czy jest na chodzie, bo niesprawną trzeba wciągnąć lub załadować inaczej.\n\n## Co podać do wyceny\n\nMarkę, model i masę maszyny, miejsce odbioru i dostawy oraz termin. Przy nietypowym sprzęcie dołącz wymiary i zdjęcie.\n\n## Laweta czy naczepa niskopodwoziowa\n\nDecyduje masa i wysokość. Dla orientacji: nasze minikoparki ważą niecałe 2 tony, midikoparka 5 ton, a koparko-ładowarki 8–9 ton, więc wszystkie jadą lawetą. Koparka kołowa waży już 17 ton i potrzebuje niskiej naczepy. Jeśli maszyna jest lekka, ale wysoka, też lepiej wziąć niższy zestaw. Nie znasz masy? Znajdziesz ją na tabliczce znamionowej, a często wystarczy nam sam model.\n\n## A może wynajem\n\nJeśli przewozisz maszynę tylko na kilka dni pracy, porównaj koszt z wynajmem na miejscu. [Minikoparka](/oferta/wypozyczenie-maszyn/minikoparki) lub [koparko-ładowarka](/oferta/wypozyczenie-maszyn/koparko-ladowarki) z operatorem przyjedzie prosto na budowę.",
+      "meta_description": "Laweta 3-osiowa do 13 ton: przewóz minikoparek, koparko-ładowarek, walców i innych maszyn. Olkusz i okolice, Małopolska, Śląsk. Wycena bezpłatna."
     }
   ],
   "Transport HDS": [
     {
       "vehicle": "Samochody 2-osiowe",
-      "description": "Transport z roz\u0142adunkiem dzi\u0119ki HDS \u2014 idealne na place budowy.",
-      "images": []
+      "description": "Samochód z żurawiem HDS przywozi palety, kręgi, stal lub krawężniki i sam je rozładowuje.",
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/samochody-2-osiowe.webp"
+        }
+      ],
+      "page_heading": "Samochód z HDS: przywóz i rozładunek – Olkusz",
+      "page_text": "Dwuosiowy samochód z żurawiem HDS przywozi materiał i sam go rozładowuje. Na budowie nie trzeba mieć wózka widłowego ani zbierać ludzi do noszenia.\n\n## Co przywozimy i rozładowujemy\n\n- palety z kostką, bloczkami, cegłą i dachówką,\n- kręgi, studnie i przepusty betonowe,\n- krawężniki i obrzeża,\n- zbrojenie, profile stalowe i szalunki,\n- drewno i elementy konstrukcji.\n\nMateriał możemy odebrać z hurtowni albo składu, który wskażesz.\n\n## Dwie osie to łatwiejszy dojazd\n\nAuto jest krótsze od czteroosiowej wywrotki i zestawu z naczepą, więc wjedzie na osiedlową uliczkę i zawróci na niewielkim placu. Ładunek może trafić za ogrodzenie albo na drugą stronę wykopu, czyli tam, gdzie i tak trzeba by go nosić ręcznie.\n\n## O co zapytamy\n\nIle waży najcięższy element i jak daleko od samochodu ma stanąć. Żuraw podnosi najwięcej tuż przy aucie, a im dalej sięga, tym mniej udźwignie. Zapytamy też o miejsce na rozłożenie podpór i o linie energetyczne w pobliżu.\n\n## Jak przygotować miejsce rozładunku\n\n- twardy grunt, bo podpory żurawia mocno naciskają na podłoże,\n- wolna przestrzeń nad samochodem: bez gałęzi i przewodów,\n- wyznaczone miejsce na materiał, żeby nie przestawiać go drugi raz,\n- nikt nie stoi pod ładunkiem ani na jego drodze.\n\nJeśli podłoże jest miękkie albo dojazd wąski, uprzedź nas przez telefon. Ustalimy wtedy, gdzie najlepiej ustawić auto.\n\n## Większy ciężar lub wysokość\n\nJeśli ładunek trzeba podać na strop lub dach, lepsza będzie obrotowa ładowarka [Manitou MRT 2260](/oferta/wypozyczenie-maszyn/manitou-mrt-2260) z udźwigiem do 6 t i wysokością podnoszenia do 21 m. Więcej o podnoszeniu i pracy żurawiem piszemy na stronie [usługi HDS](/oferta/transport/transport-hds).",
+      "meta_description": "Dwuosiowy samochód z żurawiem HDS: przewóz i rozładunek palet, kręgów, krawężników, stali i materiałów budowlanych. Olkusz i okolice."
     }
   ]
 }

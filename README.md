@@ -26,7 +26,13 @@ The application presents:
 - Dynamic offer pages based on the catalog in SQL Server (or the JSON files in `Data/`, see [Database](#database)).
 - Machine details pages with per-machine schema data and contact preselection.
 - Dedicated pages for `Oferta`, `Transport`, `Usługi`, `Realizacje`, `Rezerwacje` and `Dotacja`.
-- Generated `sitemap.xml` endpoint including static and dynamic machine URLs.
+- A page of its own for every service and transport item (`/oferta/uslugi/{slug}`, `/oferta/transport/{slug}`), with text, links to related pages and a contact form.
+- One card for all three listings (`Pages/Offer/_OfferCard.cshtml`), also used under the form on a machine page, where similar machines and matching services are suggested.
+- Sample photos from Wikimedia Commons where the company has none of its own yet, see [Sample photos](#sample-photos).
+- Category pages at clean addresses (`/oferta/wypozyczenie-maszyn/koparki`), switched from the side menu without a page reload. The old `?category=` addresses redirect with 301.
+- Own texts for the most important categories: which jobs they are for and how to choose (`Models/Catalog/CategoryText.cs`). The other categories use a general one.
+- The company address in one place, the same as in the Google Business Profile (`Services/CompanyAddress.cs`).
+- Generated `sitemap.xml` with every static page, category, machine, service and transport item (`Services/Seo/Sitemap.cs`).
 - `/llms.txt` and a `.md` version of the content pages for AI agents (`Services/Seo/SiteMarkdown.cs`).
 
 ### Contact flow
@@ -49,6 +55,7 @@ The application presents:
   - transport,
   - manufacturers and their logos (the strip on the home page),
   - display order (`/admin/order`).
+- Page heading, Google description and page text of every service and transport item. The text uses a small part of Markdown: `## ` headings, `- ` lists and links to other pages of the site (`Models/Catalog/PageText.cs`).
 - Booking management, described [below](#machine-bookings).
 - Image processing pipeline (`ImageService`, SkiaSharp) with:
   - upload validation by content, not extension; rejected files are named in the panel,
@@ -103,6 +110,9 @@ to when the database is unreachable.
 `MailPickupDirectory` is for local work: messages are written there as `.eml` files
 instead of being sent. The remaining `Booking` settings and their defaults are in
 `Models/Booking/BookingSettings.cs`.
+
+The `AddOfferPages` migration also fills in the first page texts of services and transport.
+It runs once, so later edits from the panel are not overwritten.
 
 A new migration after changing the model:
 
@@ -187,7 +197,8 @@ public pages. What still comes from another origin:
   primitives, buttons, layout, navigation, per-page sections, animations,
   accessibility, responsive). They are concatenated into a single
   `wwwroot/css/site.css` at build time, which public pages carry inline
-  (`Services/InlineStylesheet.cs`). Booking styles are a separate
+  (`Services/InlineStylesheet.cs`). Public pages are sent compressed
+  (`Services/PageCompression.cs`); the panel, the API and customers' bookings are not. Booking styles are a separate
   `wwwroot/css/booking.css`, loaded only where there is a calendar.
 - **Grid and utilities** (`Styles/00-grid.css`) are a hand-picked subset of the
   Bootstrap classes the markup actually uses. Full Bootstrap and
@@ -240,6 +251,8 @@ Notes:
   `BreadcrumbList`.
 - Unique per-machine descriptions in the catalog; the first sentence
   becomes that page's meta description.
+- Services and transport items have their own heading, meta description and `Service`
+  schema. An address is built from the name, so renaming an item changes its address.
 - `wwwroot/robots.txt` keeps `/admin`, `/api`, customers' booking pages and
   `returnUrl` variants away from crawlers while leaving category views crawlable.
 
@@ -252,6 +265,18 @@ Notes:
   scaling, a high-contrast mode and a light-background mode, persisted in
   `localStorage`.
 - `prefers-reduced-motion` support throughout `Styles/12-animations.css`.
+
+## Sample photos
+
+The photos in `wwwroot/images/samples` are not of GAMEX machines or building sites.
+They come from Wikimedia Commons under CC0, CC BY and CC BY-SA licences or from the
+public domain, and were only resized and converted to WebP. The author, licence and
+source of each one are listed in `Models/Catalog/SamplePhotos.cs` and shown under the
+photo on its page.
+
+A machine gets a sample photo only when one of the same model was found; the rest show
+a placeholder. The `AddOfferPages` migration adds the photos to items without any, and
+they can be replaced in the admin panel like all others.
 
 ## Technical Notes
 
@@ -279,7 +304,7 @@ Notes:
   - `Seo/` - structured data, public addresses and the Markdown version of the site.
 - `Database/` - EF Core context, tables and migrations.
 - `Data/` - JSON copy of the offer catalogs, not deployed: the server keeps its own.
-- `Tests/` - xUnit tests of the booking API, mail, catalog, security and running without a database.
+- `Tests/` - xUnit tests of the booking API, mail, catalog, offer pages, sitemap, security and running without a database.
 - `Screenshots/` - images used in this file.
 - `wwwroot/` - static assets (generated CSS, JS, images, self-hosted fonts).
 

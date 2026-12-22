@@ -206,7 +206,7 @@ public sealed class BookingEmails
                             </tr>
                             <tr>
                                 <td style="padding:16px 24px;background-color:#f9fafb;color:#6b7280;font-size:13px;line-height:1.5;">
-                                    P.P.U.H. „GAMEX” Grzegorz Żurek, Osiek 233, 32-300 Osiek<br />tel. 601 450 146, pon.–sob. 6:00–16:00
+                                    P.P.U.H. „GAMEX” Grzegorz Żurek, {CompanyAddress.Text}<br />tel. 601 450 146, {OfficeHours.Text}
                                 </td>
                             </tr>
                         </table>

@@ -78,6 +78,40 @@ public sealed class AdminCatalogService
         }
     }
 
+    /// <summary>
+    /// Why an item cannot be saved under this name, or null when it can. The names of
+    /// items and categories make the addresses of their pages, and within a catalog
+    /// those sit side by side, so every one of them has to be different.
+    /// </summary>
+    /// <param name="data">The catalog without the item being saved.</param>
+    public static string? DescribeAddressConflict<TItem>(
+        Dictionary<string, List<TItem>> data, string categoryKey, string slug, Func<TItem, string> slugOf)
+    {
+        var categorySlug = MachineCatalog.BuildSlug(categoryKey);
+        if (slug.Length == 0 || categorySlug.Length == 0)
+        {
+            return "Nazwa i kategoria muszą zawierać litery lub cyfry, bo powstaje z nich adres strony.";
+        }
+
+        if (data.FirstOrDefault(pair => pair.Value.Any(item => slugOf(item) == slug)).Key is { } sameName)
+        {
+            return $"Pozycja o tej nazwie już istnieje w kategorii „{sameName}”.";
+        }
+
+        // A category that only differs in spelling, such as "Koparko-ładowarki".
+        if (data.Keys.FirstOrDefault(key => !string.Equals(key, categoryKey, StringComparison.OrdinalIgnoreCase)
+                && MachineCatalog.BuildSlug(key) == categorySlug) is { } sameCategory)
+        {
+            return $"Kategoria „{sameCategory}” ma już taki adres strony. Wybierz ją z listy albo podaj inną nazwę.";
+        }
+
+        return slug == categorySlug
+            || data.Keys.Any(key => MachineCatalog.BuildSlug(key) == slug)
+            || data.Values.Any(items => items.Any(item => slugOf(item) == categorySlug))
+                ? "Pozycja i kategoria nie mogą mieć takiej samej nazwy, bo miałyby ten sam adres strony."
+                : null;
+    }
+
     public bool ReorderMachines(IReadOnlyList<CategoryOrder> order, out string? error)
     {
         var reordered = ApplyOrder(LoadMachineData(), order, out error);

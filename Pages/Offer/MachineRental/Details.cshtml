@@ -29,6 +29,7 @@
     ("Strona główna", Url.Page("/Index")),
     ("Oferta", Url.Page("/Offer/Offer")),
     ("Wypożyczalnia maszyn", Url.Page("/Offer/MachineRental/MachineRental")),
+    (machine.CategoryDisplayName ?? "", OfferUrls.Category(OfferUrls.Machines, machine.CategoryKey ?? "")),
     (machine.DisplayName, null)
 })
 
@@ -38,7 +39,7 @@
             <div class="machine-layout-main">
                 <header class="machine-details-header">
                     <p class="machine-card-category">@machine.CategoryDisplayName</p>
-                    <h1 class="display-6 fw-bold">@machine.DisplayName</h1>
+                    <h1 class="display-6 fw-bold">@MachineCategoryPhrases.RentalName(machine)</h1>
                     @if (descriptionParagraphs.Count > 0)
                     {
                         <p class="machine-lead">@descriptionParagraphs[0]</p>
@@ -63,7 +64,7 @@
                                         var image = images[i];
                                         <div class="swiper-slide">
                                             <img src="@Url.Content(image.Path!)" 
-                                                 alt="@machine.DisplayName - @machine.CategoryDisplayName na wynajem w Gamex Olkusz - zdjęcie @(i + 1)" 
+                                                 alt="@(SamplePhotos.Find(image.Path) is null ? $"{machine.DisplayName} - {machine.CategoryDisplayName} na wynajem w Gamex Olkusz - zdjęcie {i + 1}" : $"{machine.DisplayName} - zdjęcie poglądowe")"
                                                  loading="@(i == 0 ? "eager" : "lazy")" />
                                         </div>
                                     }
@@ -95,6 +96,7 @@
                             </div>
                         }
                     </div>
+                    @await Html.PartialAsync("_PhotoCredits", images)
                 }
 
                 @if (facts.Count > 0)
@@ -163,7 +165,7 @@
                     <a class="machine-call-number" href="tel:+48601450146">
                         <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone-volume"></use></svg>601 450 146
                     </a>
-                    <p>Pn–Sob 6:00–16:00. Możesz też <a href="#machine-inquiry">napisać przez formularz</a>.</p>
+                    <p>@OfficeHours.Text. Możesz też <a href="#machine-inquiry">napisać przez formularz</a>.</p>
                 </section>
             </aside>
         </div>
@@ -172,6 +174,31 @@
             <h2 class="h4">Zapytaj o tę maszynę</h2>
             @await Html.PartialAsync("_ContactForm", Model.ContactForm)
         </section>
+
+        @if (Model.RelatedMachines.Count > 0)
+        {
+            <section class="machine-related" aria-labelledby="machine-related-title">
+                <h2 id="machine-related-title">Zobacz też</h2>
+                <div class="row g-4">
+                    @foreach (var other in Model.RelatedMachines)
+                    {
+                        <div class="col-md-6 col-xl-4">
+                            <partial name="/Pages/Offer/_OfferCard.cshtml" model="OfferCard.For(other, OfferUrls.Machine(other))" />
+                        </div>
+                    }
+                </div>
+                @if (Model.RelatedOffer.Count > 0)
+                {
+                    <p class="machine-related-offer">
+                        Do jakich robót używamy takich maszyn:
+                        @for (var i = 0; i < Model.RelatedOffer.Count; i++)
+                        {
+                            <a href="@Model.RelatedOffer[i].Url">@Model.RelatedOffer[i].Name.ToLowerInvariant()</a>@(i < Model.RelatedOffer.Count - 1 ? ", " : ".")
+                        }
+                    </p>
+                }
+            </section>
+        }
     </div>
 </div>
 

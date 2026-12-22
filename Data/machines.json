@@ -3,7 +3,12 @@
     {
       "model": "3CX + zamiatarka/frezarka",
       "brand": "JCB",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/jcb-3cx-zamiatarka-frezarka.webp"
+        }
+      ],
       "production_year": 2016,
       "weight": "8t",
       "equipment": [
@@ -21,7 +26,12 @@
     {
       "model": "4CX",
       "brand": "JCB",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/jcb-4cx.webp"
+        }
+      ],
       "production_year": 2025,
       "weight": "9t",
       "equipment": [
@@ -43,7 +53,12 @@
     {
       "model": "3CX1",
       "brand": "JCB",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/jcb-3cx.webp"
+        }
+      ],
       "production_year": 2018,
       "weight": "",
       "equipment": [
@@ -119,7 +134,12 @@
     {
       "model": "160 Wsr",
       "brand": "Atlas",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/atlas-160-wsr.webp"
+        }
+      ],
       "production_year": 2016,
       "weight": "17t",
       "equipment": [
@@ -138,7 +158,12 @@
     {
       "model": "ECR 235",
       "brand": "Volvo",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/volvo-ecr235.webp"
+        }
+      ],
       "production_year": 2015,
       "weight": "27t",
       "equipment": [
@@ -159,7 +184,12 @@
     {
       "model": "EC300EL",
       "brand": "Volvo",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/volvo-ec300el.webp"
+        }
+      ],
       "production_year": 2017,
       "weight": "35t",
       "equipment": [
@@ -205,7 +235,12 @@
     {
       "model": "S76",
       "brand": "Bobcat",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/bobcat-s76.webp"
+        }
+      ],
       "production_year": 2025,
       "weight": "3,7t",
       "equipment": [
@@ -226,7 +261,12 @@
     {
       "model": "MRT 2260",
       "brand": "Manitou",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/manitou-mrt-2260.webp"
+        }
+      ],
       "production_year": 2025,
       "weight": "18t",
       "equipment": [
@@ -269,7 +309,12 @@
     {
       "model": "13i",
       "brand": "Hamm",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/hamm-hd-13i.webp"
+        }
+      ],
       "production_year": 2013,
       "weight": "4t",
       "equipment": [
@@ -326,7 +371,12 @@
     {
       "model": "S800i",
       "brand": "Vogele",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/vogele-super-800i.webp"
+        }
+      ],
       "production_year": 2024,
       "weight": "6,5t",
       "equipment": [
@@ -343,7 +393,12 @@
     {
       "model": "1800-3i",
       "brand": "Vogele",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/vogele-super-1800-3i.webp"
+        }
+      ],
       "production_year": 2024,
       "weight": "22t",
       "equipment": [
@@ -419,7 +474,12 @@
     {
       "model": "Copco",
       "brand": "Atlas",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/atlas-copco.webp"
+        }
+      ],
       "production_year": 2025,
       "weight": "749kg",
       "equipment": [
@@ -452,7 +512,12 @@
     {
       "model": "6499",
       "brand": "Massey Ferguson",
-      "images": [],
+      "images": [
+        {
+          "main": true,
+          "path": "/images/samples/massey-ferguson-6499.webp"
+        }
+      ],
       "production_year": 2006,
       "weight": "",
       "equipment": [

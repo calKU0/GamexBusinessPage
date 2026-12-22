@@ -32,19 +32,27 @@ namespace GamexBusinessPage.Pages.MachineRental
         /// <summary>The category after "wynajem", e.g. "koparek"; null if unknown.</summary>
         public string? SelectedCategoryRentalPhrase { get; private set; }
 
+        /// <summary>The category's own text; null when it has none.</summary>
+        public CategoryText? CategoryText { get; private set; }
+
         public IReadOnlyList<MachineCategory> FilteredCategories { get; private set; } = Array.Empty<MachineCategory>();
 
-        public void OnGet(string? category)
+        public string CategoryUrl(string key) => _catalogCache.GetMachineCatalog().CategoryUrl(key);
+
+        public IActionResult OnGet()
         {
             var catalog = _catalogCache.GetMachineCatalog();
             Categories = catalog.Categories;
 
-            var selectedCategory = string.IsNullOrWhiteSpace(category)
-                ? null
-                : Categories.FirstOrDefault(item => string.Equals(item.Key, category, StringComparison.OrdinalIgnoreCase));
+            var keys = Categories.Select(item => item.Key).ToList();
+            if (CategoryFilterLinks.MovedTo(Request, OfferUrls.Machines, keys) is { } movedTo)
+            {
+                return RedirectPermanent(movedTo);
+            }
 
-            // Only a key that actually matched, so an unknown value falls back to
-            // the full listing with the "all" link marked.
+            var selectedKey = CategoryFilterLinks.TakeSelected(Request, keys);
+            var selectedCategory = Categories.FirstOrDefault(item => item.Key == selectedKey);
+
             SelectedCategoryKey = selectedCategory?.Key;
             SelectedCategoryName = selectedCategory?.DisplayName;
 
@@ -56,23 +64,24 @@ namespace GamexBusinessPage.Pages.MachineRental
                 ? catalog.Machines
                 : selectedCategory.Machines;
 
-            const string listUrl = "https://gamex-olkusz.pl/oferta/wypozyczenie-maszyn";
+            const string listUrl = SiteUrls.BaseUrl + OfferUrls.Machines;
             ViewData["MarkdownUrl"] = SiteMarkdown.MarkdownUrlFor(SiteMarkdown.MachinesPath);
 
             if (selectedCategory is not null)
             {
                 SelectedCategoryRentalPhrase = MachineCategoryPhrases.RentalPhrase(selectedCategory.Key);
+                CategoryText = CategoryText.For(selectedCategory.Key);
 
                 // "Wynajem koparek z operatorem – Olkusz" matches what people search
                 // for ("wynajem koparki olkusz"); the old "Wynajem: Koparki" did not.
                 ViewData["Title"] = SelectedCategoryRentalPhrase is null
                     ? $"Wynajem: {SelectedCategoryName} | Wypożyczalnia maszyn GAMEX Olkusz"
                     : $"Wynajem {SelectedCategoryRentalPhrase} z operatorem – Olkusz | GAMEX";
-                ViewData["Description"] = SelectedCategoryRentalPhrase is null
+                ViewData["Description"] = CategoryText?.Description ?? (SelectedCategoryRentalPhrase is null
                     ? $"{SelectedCategoryName} do wynajęcia z operatorem – GAMEX Olkusz. Dostępne maszyny: {Machines.Count}. Transport na budowę własnym sprzętem. Woj. małopolskie, śląskie i świętokrzyskie."
-                    : $"Wynajem {SelectedCategoryRentalPhrase} z operatorem – GAMEX Olkusz. Dostępne maszyny: {Machines.Count}. Dowóz na budowę własnym transportem. Olkusz, Małopolska, Śląsk, Świętokrzyskie.";
+                    : $"Wynajem {SelectedCategoryRentalPhrase} z operatorem – GAMEX Olkusz. Dostępne maszyny: {Machines.Count}. Dowóz na budowę własnym transportem. Olkusz, Małopolska, Śląsk, Świętokrzyskie.");
                 ViewData["Keywords"] = $"wynajem {SelectedCategoryName!.ToLowerInvariant()}, wypożyczalnia maszyn budowlanych, GAMEX Olkusz, Małopolska, Śląsk, Świętokrzyskie";
-                ViewData["CanonicalUrl"] = $"{listUrl}?category={Uri.EscapeDataString(selectedCategory.Key)}";
+                ViewData["CanonicalUrl"] = SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Machines, selectedCategory.Key);
             }
             else
             {
@@ -83,41 +92,24 @@ namespace GamexBusinessPage.Pages.MachineRental
             }
 
             CategoryLinks = CategoryFilterLinks.Build(
-                Url,
-                "/Offer/MachineRental/MachineRental",
+                OfferUrls.Machines,
                 "Wszystkie maszyny",
                 Categories.Select(item => (item.Key, item.DisplayName)),
                 SelectedCategoryKey);
 
             var baseUrl = "https://gamex-olkusz.pl";
-            var breadcrumbSchema = new Dictionary<string, object?>
+            var breadcrumbs = new List<(string Name, string Url)>
             {
-                ["@type"] = "BreadcrumbList",
-                ["itemListElement"] = new object[]
-                {
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "ListItem",
-                        ["position"] = 1,
-                        ["name"] = "Strona główna",
-                        ["item"] = $"{baseUrl}/"
-                    },
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "ListItem",
-                        ["position"] = 2,
-                        ["name"] = "Oferta",
-                        ["item"] = $"{baseUrl}/oferta"
-                    },
-                    new Dictionary<string, object?>
-                    {
-                        ["@type"] = "ListItem",
-                        ["position"] = 3,
-                        ["name"] = "Wypożyczenie maszyn",
-                        ["item"] = $"{baseUrl}/oferta/wypozyczenie-maszyn"
-                    }
-                }
+                ("Strona główna", $"{baseUrl}/"),
+                ("Oferta", $"{baseUrl}/oferta"),
+                ("Wypożyczenie maszyn", listUrl)
             };
+            if (selectedCategory is not null)
+            {
+                breadcrumbs.Add((selectedCategory.DisplayName, SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Machines, selectedCategory.Key)));
+            }
+
+            var breadcrumbSchema = SchemaBuilder.BuildBreadcrumb([.. breadcrumbs]);
 
             var localBusiness = SchemaFactory.GetLocalBusinessSchema(baseUrl);
 
@@ -153,6 +145,8 @@ namespace GamexBusinessPage.Pages.MachineRental
             };
 
             SchemaJson = SchemaBuilder.Serialize(schemaGraph);
+
+            return Page();
         }
     }
 }

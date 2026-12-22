@@ -9,12 +9,24 @@ window.GamexBooking.createSchedule = function (rules) {
 
     var titles = { free: "Wolne", partial: "Część dnia", busy: "Zajęte" };
 
+    /* { opens, closes } of a day, or null when the office is closed that day. */
+    var hoursOn = function (day) {
+        var hours = rules.hours[day.getDay()];
+        return hours && { opens: hours[0], closes: hours[1] };
+    };
+
+    /* Working hours of a day as dates; empty on a closed day. */
+    var workingTime = function (day) {
+        var hours = hoursOn(day) || { opens: 0, closes: 0 };
+        return { start: common.atHour(day, hours.opens), end: common.atHour(day, hours.closes) };
+    };
+
     var isClosed = function (day) {
-        return day.getDay() === rules.closedDay || day < rules.firstDay || day > rules.lastDay;
+        return !hoursOn(day) || day < rules.firstDay || day > rules.lastDay;
     };
 
     var closedReason = function (day) {
-        if (day.getDay() === rules.closedDay) return "W niedzielę nie wydajemy ani nie odbieramy maszyn.";
+        if (!hoursOn(day)) return "W niedzielę nie wydajemy ani nie odbieramy maszyn.";
         return day < rules.firstDay
             ? "Przez stronę rezerwujesz najwcześniej na jutro. Na dziś zadzwoń: 601 450 146."
             : "Tak daleko kalendarz jeszcze nie jest otwarty.";
@@ -26,8 +38,8 @@ window.GamexBooking.createSchedule = function (rules) {
 
     /* Free stretches of one working day, in order. */
     var freeWithin = function (day) {
-        var cursor = common.atHour(day, rules.openingHour);
-        var closing = common.atHour(day, rules.closingHour);
+        var cursor = workingTime(day).start;
+        var closing = workingTime(day).end;
         var free = [];
 
         busyWithin(cursor, closing).forEach(function (item) {
@@ -42,19 +54,28 @@ window.GamexBooking.createSchedule = function (rules) {
         if (isClosed(day)) return "closed";
         var free = freeWithin(day);
         if (free.length === 0) return "busy";
-        return free.length === 1 && free[0].end - free[0].start === (rules.closingHour - rules.openingHour) * 3600000 ? "free" : "partial";
+        var whole = workingTime(day);
+        return free.length === 1 && free[0].end - free[0].start === whole.end - whole.start ? "free" : "partial";
     };
 
     /* A selection in the month view covers whole days, elsewhere exact hours. */
     var toPeriod = function (start, end, allDay) {
         return allDay
-            ? { start: common.atHour(start, rules.openingHour), end: common.atHour(common.addDays(end, -1), rules.closingHour) }
+            ? { start: workingTime(start).start, end: workingTime(common.addDays(end, -1)).end }
             : { start: start, end: end };
+    };
+
+    /* Saturday is shorter, so the week view shows hours that cannot be booked on it. */
+    var isWithinHours = function (period) {
+        var first = workingTime(period.start);
+        var last = workingTime(period.end);
+        return period.start >= first.start && period.start < first.end && period.end > last.start && period.end <= last.end;
     };
 
     var isSelectable = function (period) {
         return !isClosed(common.atHour(period.start, 0))
             && !isClosed(common.atHour(period.end, 0))
+            && isWithinHours(period)
             && busyWithin(period.start, period.end).length === 0;
     };
 
@@ -85,8 +106,8 @@ window.GamexBooking.createSchedule = function (rules) {
                 continue;
             }
 
-            var opening = common.atHour(day, rules.openingHour);
-            var closing = common.atHour(day, rules.closingHour);
+            var opening = workingTime(day).start;
+            var closing = workingTime(day).end;
             freeWithin(day).forEach(function (item) {
                 result.push(background("free", item.start, item.end, false));
             });
@@ -158,7 +179,9 @@ window.GamexBooking.createSchedule = function (rules) {
         dayState: dayState,
         events: events,
         fetchBusy: fetchBusy,
+        hoursOn: hoursOn,
         isSelectable: isSelectable,
+        isWithinHours: isWithinHours,
         load: load,
         toPeriod: toPeriod
     };

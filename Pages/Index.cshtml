@@ -72,8 +72,7 @@
             <div class="home-ticker-group" aria-hidden="@(duplicate ? "true" : "false")">
                 @foreach (var category in categoryTicker)
                 {
-                    <a asp-page="/Offer/MachineRental/MachineRental"
-                       asp-route-category="@category.Key"
+                    <a href="@OfferUrls.Category(OfferUrls.Machines, category.Key)"
                        tabindex="@(duplicate ? "-1" : null)">@category.DisplayName</a>
                 }
                 <a asp-page="/Offer/Transport/Transport" tabindex="@(duplicate ? "-1" : null)">Transport HDS</a>
@@ -170,8 +169,7 @@
             @foreach (var category in Model.MachineCategories)
             {
                 <a class="cat-tile"
-                   asp-page="/Offer/MachineRental/MachineRental"
-                   asp-route-category="@category.Key"
+                   href="@OfferUrls.Category(OfferUrls.Machines, category.Key)"
                    title="Wynajem: @category.DisplayName">
                     <span>@category.DisplayName</span>
                     <span class="cat-count">@category.Machines.Count</span>
@@ -486,7 +484,7 @@
                 <a href="tel:+48601450146" class="cta-phone">
                     <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone-volume"></use></svg>601 450 146
                 </a>
-                <span class="cta-aside-hours">pon.–sob. 6:00–16:00</span>
+                <span class="cta-aside-hours">@OfficeHours.Text</span>
             </div>
         </div>
     </div>

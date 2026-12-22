@@ -1,5 +1,4 @@
 @page "/rezerwacje"
-@using GamexBusinessPage.Services.Booking
 @model GamexBusinessPage.Pages.Reservations.IndexModel
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
@@ -39,9 +38,9 @@
             </noscript>
 
             <div class="row g-4" id="booking"
-                 data-opening-hour="@BookingRules.OpeningHour"
-                 data-closing-hour="@BookingRules.ClosingHour"
-                 data-closed-day="@((int)BookingRules.ClosedDay)"
+                 data-hours="@OfficeHours.Json"
+                 data-opening-hour="@OfficeHours.Earliest"
+                 data-closing-hour="@OfficeHours.Latest"
                  data-first-day="@Model.FirstDay"
                  data-last-day="@Model.LastDay">
 
@@ -98,7 +97,7 @@
                                 <div class="form-group col-5">
                                     <label class="form-label" for="booking-start-hour">Godzina</label>
                                     <select id="booking-start-hour" class="form-select">
-                                        @for (var hour = BookingRules.OpeningHour; hour < BookingRules.ClosingHour; hour++)
+                                        @for (var hour = OfficeHours.Earliest; hour < OfficeHours.Latest; hour++)
                                         {
                                             <option value="@hour">@hour:00</option>
                                         }
@@ -113,9 +112,9 @@
                                 <div class="form-group col-5">
                                     <label class="form-label" for="booking-end-hour">Godzina</label>
                                     <select id="booking-end-hour" class="form-select">
-                                        @for (var hour = BookingRules.OpeningHour + 1; hour <= BookingRules.ClosingHour; hour++)
+                                        @for (var hour = OfficeHours.Earliest + 1; hour <= OfficeHours.Latest; hour++)
                                         {
-                                            <option value="@hour" selected="@(hour == BookingRules.ClosingHour)">@hour:00</option>
+                                            <option value="@hour" selected="@(hour == OfficeHours.Latest)">@hour:00</option>
                                         }
                                     </select>
                                 </div>

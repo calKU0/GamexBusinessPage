@@ -21,7 +21,12 @@ public class TransportModel : PageModel
 
     public IReadOnlyList<TransportCategory> FilteredCategories { get; private set; } = Array.Empty<TransportCategory>();
 
-    public string? SelectedCategoryKey { get; private set; }
+    public TransportCategory? Selected { get; private set; }
+
+    /// <summary>The category's own text; null when it has none. HDS has its own section on the page.</summary>
+    public CategoryText? CategoryText { get; private set; }
+
+    public bool IsHds { get; private set; }
 
     /// <summary>
     /// The HDS section answers searches such as "usługi dźwigowe olkusz", so it
@@ -33,40 +38,43 @@ public class TransportModel : PageModel
 
     public string? SchemaJson { get; private set; }
 
-    public void OnGet(string? category)
+    public IActionResult OnGet()
     {
         var catalog = _catalogCache.GetTransportCatalog();
         Categories = catalog.Categories;
 
-        var selected = string.IsNullOrWhiteSpace(category)
-            ? null
-            : Categories.FirstOrDefault(item =>
-                string.Equals(item.Key, category, StringComparison.OrdinalIgnoreCase));
+        var keys = Categories.Select(item => item.Key).ToList();
+        if (CategoryFilterLinks.MovedTo(Request, OfferUrls.Transport, keys) is { } movedTo)
+        {
+            return RedirectPermanent(movedTo);
+        }
 
-        // See the services listing: an unknown key must not leave the sidebar
-        // with nothing marked.
-        SelectedCategoryKey = selected?.Key;
+        var selectedKey = CategoryFilterLinks.TakeSelected(Request, keys);
+        var selected = Categories.FirstOrDefault(item => item.Key == selectedKey);
+
+        Selected = selected;
+        CategoryText = CategoryText.For(selected?.Key);
         FilteredCategories = selected is null ? Categories : new[] { selected };
 
-        const string listUrl = "https://gamex-olkusz.pl/oferta/transport";
+        const string listUrl = SiteUrls.BaseUrl + OfferUrls.Transport;
         ViewData["MarkdownUrl"] = SiteMarkdown.MarkdownUrlFor(SiteMarkdown.TransportPath);
 
-        var isHds = selected?.Key.Contains("HDS", StringComparison.OrdinalIgnoreCase) == true;
-        ShowHdsSection = selected is null || isHds;
+        IsHds = selected?.Key.Contains("HDS", StringComparison.OrdinalIgnoreCase) == true;
+        ShowHdsSection = selected is null || IsHds;
 
-        if (isHds)
+        if (IsHds)
         {
             ViewData["Title"] = "Usługi HDS – transport z rozładunkiem żurawiem, Olkusz | GAMEX";
             ViewData["Description"] = "Transport z rozładunkiem HDS: palety, kręgi, studnie, krawężniki i stal odkładamy żurawiem tam, gdzie mają leżeć. GAMEX Olkusz – Małopolska, Śląsk, Świętokrzyskie.";
             ViewData["Keywords"] = "usługi HDS Olkusz, transport z HDS, rozładunek HDS, żuraw na samochodzie, usługi dźwigowe Olkusz, GAMEX";
-            ViewData["CanonicalUrl"] = $"{listUrl}?category={Uri.EscapeDataString(selected!.Key)}";
+            ViewData["CanonicalUrl"] = SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Transport, selected!.Key);
         }
         else if (selected is not null)
         {
-            ViewData["Title"] = $"{selected.DisplayName} – transport | GAMEX Olkusz";
-            ViewData["Description"] = $"{selected.DisplayName} – GAMEX Olkusz. Własny tabor, realizacja na terenie województwa małopolskiego, śląskiego i świętokrzyskiego.";
+            ViewData["Title"] = CategoryText?.Title ?? $"{selected.DisplayName} – transport | GAMEX Olkusz";
+            ViewData["Description"] = CategoryText?.Description ?? $"{selected.DisplayName} – GAMEX Olkusz. Własny tabor, realizacja na terenie województwa małopolskiego, śląskiego i świętokrzyskiego.";
             ViewData["Keywords"] = $"{selected.DisplayName.ToLowerInvariant()}, transport, GAMEX Olkusz, Małopolska, Śląsk, Świętokrzyskie";
-            ViewData["CanonicalUrl"] = $"{listUrl}?category={Uri.EscapeDataString(selected.Key)}";
+            ViewData["CanonicalUrl"] = SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Transport, selected.Key);
         }
         else
         {
@@ -77,44 +85,27 @@ public class TransportModel : PageModel
         }
 
         CategoryLinks = CategoryFilterLinks.Build(
-            Url,
-            "/Offer/Transport/Transport",
+            OfferUrls.Transport,
             "Wszystkie opcje",
             Categories.Select(item => (item.Key, item.DisplayName)),
-            SelectedCategoryKey);
+            selected?.Key);
 
         var baseUrl = "https://gamex-olkusz.pl";
 
         var localBusiness = SchemaFactory.GetLocalBusinessSchema(baseUrl);
 
-        var breadcrumbSchema = new Dictionary<string, object?>
+        var breadcrumbs = new List<(string Name, string Url)>
         {
-            ["@type"] = "BreadcrumbList",
-            ["itemListElement"] = new object[]
-            {
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 1,
-                    ["name"] = "Strona główna",
-                    ["item"] = $"{baseUrl}/"
-                },
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 2,
-                    ["name"] = "Oferta",
-                    ["item"] = $"{baseUrl}/oferta"
-                },
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 3,
-                    ["name"] = "Transport",
-                    ["item"] = $"{baseUrl}/oferta/transport"
-                }
-            }
+            ("Strona główna", $"{baseUrl}/"),
+            ("Oferta", $"{baseUrl}/oferta"),
+            ("Transport", listUrl)
         };
+        if (selected is not null)
+        {
+            breadcrumbs.Add((selected.DisplayName, SiteUrls.BaseUrl + OfferUrls.Category(OfferUrls.Transport, selected.Key)));
+        }
+
+        var breadcrumbSchema = SchemaBuilder.BuildBreadcrumb([.. breadcrumbs]);
 
         var transportListSchema = new Dictionary<string, object?>
         {
@@ -124,19 +115,8 @@ public class TransportModel : PageModel
                 .SelectMany(transportCategory => transportCategory.Transports)
                 .Select((transport, index) =>
                 {
-                    var transportServiceItem = new Dictionary<string, object?>
-                    {
-                        ["@type"] = "Service",
-                        ["name"] = transport.Vehicle,
-                        ["description"] = transport.Description,
-                        ["provider"] = new Dictionary<string, object?>
-                        {
-                            ["@id"] = localBusiness["@id"]
-                        },
-                        ["areaServed"] = localBusiness["areaServed"],
-                        ["serviceType"] = "Transport materiałów i maszyn"
-                    };
-
+                    var transportServiceItem = SchemaFactory.BuildOfferService(
+                        transport, baseUrl + OfferUrls.TransportItem(transport), transport.Description, localBusiness);
 
                     return new Dictionary<string, object?>
                     {
@@ -154,5 +134,7 @@ public class TransportModel : PageModel
         };
 
         SchemaJson = SchemaBuilder.Serialize(schemaGraph);
+
+        return Page();
     }
 }

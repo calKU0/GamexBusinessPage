@@ -82,6 +82,12 @@ public sealed class ServiceEntity
 
     public string? Highlight { get; set; }
 
+    public string? PageHeading { get; set; }
+
+    public string? PageText { get; set; }
+
+    public string? MetaDescription { get; set; }
+
     public int SortOrder { get; set; }
 
     public List<ServiceImageEntity> Images { get; set; } = [];
@@ -102,6 +108,12 @@ public sealed class TransportEntity
     public string? WeightLimit { get; set; }
 
     public string? Highlight { get; set; }
+
+    public string? PageHeading { get; set; }
+
+    public string? PageText { get; set; }
+
+    public string? MetaDescription { get; set; }
 
     public int SortOrder { get; set; }
 

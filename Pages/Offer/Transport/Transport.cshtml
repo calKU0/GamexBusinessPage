@@ -1,23 +1,57 @@
-@page "/oferta/transport"
+@page "/oferta/transport/{category:offerCategory(transport)?}"
 @model GamexBusinessPage.Pages.Transport.TransportModel
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
 {
     ("Strona główna", Url.Page("/Index")),
     ("Oferta", Url.Page("/Offer/Offer")),
-    ("Transport", null)
-})
+    ("Transport", Model.Selected is null ? null : OfferUrls.Transport),
+    (Model.Selected?.DisplayName ?? "", null)
+}.Where(item => item.Item1 != "").ToList())
 
 <div class="offer-subpage">
     <section class="page-hero">
         <div class="container">
             <p class="eyebrow">Własna flota</p>
-            <h1>Transport materiałów <span>sypkich i maszyn</span></h1>
-            <p class="lead">
-                Wywrotki do kruszywa, piasku, ziemi i gruzu. Naczepy niskopodwoziowe i laweta do maszyn.
-                Do tego zestaw z dźwigiem HDS, kiedy trzeba coś postawić tam, gdzie samochód nie podjedzie.
-                Jeździmy po Małopolsce, Śląsku i Świętokrzyskiem.
-            </p>
+            @if (Model.IsHds)
+            {
+                <h1>Usługi HDS <span>– transport z rozładunkiem</span></h1>
+                <p class="lead">
+                    Przywozimy materiał i sami go rozładowujemy żurawiem zamontowanym na samochodzie.
+                    Olkusz i okolice, Małopolska, Śląsk, Świętokrzyskie.
+                </p>
+            }
+            else if (Model.Selected is not null)
+            {
+                @if (Model.CategoryText?.Heading is { } heading)
+                {
+                    <h1>@heading.Start <span>@heading.End</span></h1>
+                }
+                else
+                {
+                    <h1>@Model.Selected.DisplayName <span>– @(Model.Selected.DisplayName.Contains("transport", StringComparison.OrdinalIgnoreCase) ? "" : "transport, ")Olkusz i okolice</span></h1>
+                }
+                <p class="lead">
+                    @if (Model.CategoryText is not null)
+                    {
+                        @Model.CategoryText.Lead
+                    }
+                    else
+                    {
+                        @(GamexBusinessPage.Models.Catalog.OfferItem.JoinNames(Model.Selected.Transports.Select(transport => string.IsNullOrWhiteSpace(transport.WeightLimit) ? transport.DisplayName : $"{transport.Vehicle} (ładowność {transport.WeightLimit})")) + ".")
+                        @:Własny tabor i kierowcy, bez pośredników. Małopolska, Śląsk, Świętokrzyskie.
+                    }
+                </p>
+            }
+            else
+            {
+                <h1>Transport materiałów <span>sypkich i maszyn</span></h1>
+                <p class="lead">
+                    Wywrotki do kruszywa, piasku, ziemi i gruzu. Naczepy niskopodwoziowe i laweta do maszyn.
+                    Do tego zestaw z dźwigiem HDS, kiedy trzeba coś postawić tam, gdzie samochód nie podjedzie.
+                    Jeździmy po Małopolsce, Śląsku i Świętokrzyskiem.
+                </p>
+            }
 
             <div class="d-flex flex-wrap gap-3 mt-4">
                 <a href="tel:+48601450146" class="btn-gamex btn-primary-gamex">
@@ -38,11 +72,11 @@
                 </aside>
 
                 <section class="col-lg-9" aria-label="Rodzaje transportu">
-                    <div class="transport-grid" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AllAnchorId">
+                    <div class="machine-grid" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AllAnchorId">
                         @foreach (var category in Model.FilteredCategories)
                         {
-                            <section class="transport-category" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AnchorFor(category.Key)">
-                                <div class="transport-category-header">
+                            <section class="machine-category" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AnchorFor(category.Key)">
+                                <div class="machine-category-header">
                                     <h2>@category.DisplayName</h2>
                                 </div>
 
@@ -50,33 +84,7 @@
                                     @foreach (var transport in category.Transports)
                                     {
                                         <div class="col-md-6 col-xl-4">
-                                            <a class="transport-card service-card-link" asp-page="/Contact" asp-fragment="kontakt-formularz">
-                                                <div class="transport-card-media">
-                                                    @if (!string.IsNullOrWhiteSpace(transport.MainImagePath))
-                                                    {
-                                                        <img src="@Url.Content(transport.MainImagePath)"
-                                                             alt="@transport.Vehicle – @transport.CategoryDisplayName w ofercie GAMEX Olkusz"
-                                                             loading="lazy" decoding="async" />
-                                                    }
-                                                    else
-                                                    {
-                                                        <div class="machine-placeholder">Zdjęcie wkrótce</div>
-                                                    }
-                                                </div>
-                                                <div class="transport-card-body">
-                                                    <p class="machine-card-category">@transport.CategoryDisplayName</p>
-                                                    <h3>@transport.Vehicle</h3>
-                                                    <p>@transport.Description</p>
-                                                    @if (!string.IsNullOrWhiteSpace(transport.WeightLimit))
-                                                    {
-                                                        <div class="transport-limit">Ładowność: @transport.WeightLimit</div>
-                                                    }
-                                                    @if (!string.IsNullOrWhiteSpace(transport.Highlight))
-                                                    {
-                                                        <span class="transport-highlight">@transport.Highlight</span>
-                                                    }
-                                                </div>
-                                            </a>
+                                            <partial name="/Pages/Offer/_OfferCard.cshtml" model="GamexBusinessPage.Models.Catalog.OfferCard.For(transport, OfferUrls.TransportItem(transport))" />
                                         </div>
                                     }
                                 </div>
@@ -84,7 +92,14 @@
                         }
                     </div>
 
-                    <div class="machine-detail-card mt-5">
+                    @if (Model.CategoryText is not null)
+                    {
+                        <div class="mt-5">
+                            @await Html.PartialAsync("/Pages/Offer/_OfferText.cshtml", GamexBusinessPage.Models.Catalog.PageText.Parse(Model.CategoryText.Text))
+                        </div>
+                    }
+
+                    <div class="machine-detail-card @(Model.CategoryText is null ? "mt-5" : "mt-4")">
                         <h2>Transport bez pośredników</h2>
                         <p class="section-text mb-0">
                             Nie wynajmujemy przewoźnika, więc nie doliczamy jego marży ani nie czekamy na jego wolny
