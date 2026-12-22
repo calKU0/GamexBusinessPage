@@ -243,6 +243,14 @@ body.a11y-light-theme .booking-page input[type="date"] {
         color: var(--concrete-100);
     }
 
+    /* FullCalendar does not start a selection on a link or on an event, so
+       dragging from the day number or from the chosen period did nothing. The
+       mouse now reaches the day underneath; the keyboard still gets the link. */
+    .fc .fc-daygrid-day-number,
+    .fc .booking-selected {
+        pointer-events: none;
+    }
+
     .fc .fc-day-today .fc-daygrid-day-number {
         color: var(--hivis-400);
         text-decoration: underline;
