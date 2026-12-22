@@ -327,12 +327,16 @@ public sealed class BookingService
     /// machine's row makes the second one wait and then see the first booking.
     /// Bookings of other machines are not held up.
     /// </summary>
-    private async Task<BookingResult> InMachineLockAsync(int machineId, Func<Task<BookingResult>> action, bool allowArchived = false)
+    private async Task<BookingResult> InMachineLockAsync(
+        int machineId, Func<Task<BookingResult>> action, bool allowArchived = false)
     {
         return await InTransactionAsync(async () =>
         {
             var found = await _db.Database
-                .SqlQuery<bool>($"SELECT IsArchived AS Value FROM Machines WITH (UPDLOCK, HOLDLOCK) WHERE Id = {machineId}")
+                .SqlQuery<bool>($"""
+                          SELECT IsArchived AS Value FROM Machines WITH (UPDLOCK, HOLDLOCK)
+                          WHERE Id = {machineId}
+                          """)
                 .ToListAsync();
 
             return found.Count == 0 || (found[0] && !allowArchived)
