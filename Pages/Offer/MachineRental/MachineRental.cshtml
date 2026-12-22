@@ -1,4 +1,4 @@
-@page "/oferta/wypozyczenie-maszyn"
+@page "/oferta/wypozyczenie-maszyn/{category:offerCategory(machines)?}"
 @model GamexBusinessPage.Pages.MachineRental.MachineRentalModel
 @inject GamexBusinessPage.Models.Booking.BookingFeature BookingFeature
 
@@ -25,9 +25,16 @@
                     <h1>Wynajem: <span>@Model.SelectedCategoryName</span></h1>
                 }
                 <p class="lead">
-                    @Model.SelectedCategoryName do wynajęcia z operatorem z bazy pod Olkuszem. Niżej konkretne
-                    modele z rocznikiem, masą i wyposażeniem. Sprzęt dowozimy własną naczepą – Olkusz i okolice,
-                    Małopolska, Śląsk, Świętokrzyskie.
+                    @if (Model.CategoryText is not null)
+                    {
+                        @Model.CategoryText.Lead
+                    }
+                    else
+                    {
+                        @:@Model.SelectedCategoryName do wynajęcia z operatorem z bazy pod Olkuszem. Niżej konkretne
+                        @:modele z rocznikiem, masą i wyposażeniem. Sprzęt dowozimy własną naczepą – Olkusz i okolice,
+                        @:Małopolska, Śląsk, Świętokrzyskie.
+                    }
                 </p>
             }
             else
@@ -89,34 +96,7 @@
                                         @foreach (var machine in category.Machines)
                                         {
                                             <div class="col-md-6 col-xl-4">
-                                                <article class="machine-card">
-                                                    <div class="machine-card-media">
-                                                        @{ var imagePath = machine.MainImagePath; }
-                                                        @if (!string.IsNullOrWhiteSpace(imagePath))
-                                                        {
-                                                            <img src="@Url.Content($"~/{imagePath.TrimStart('~', '/')}")"
-                                                                 alt="@machine.DisplayName – @machine.CategoryDisplayName na wynajem w GAMEX Olkusz"
-                                                                 loading="lazy" decoding="async" />
-                                                        }
-                                                        else
-                                                        {
-                                                            <div class="machine-placeholder">Zdjęcie wkrótce</div>
-                                                        }
-                                                    </div>
-                                                    <div class="machine-card-body">
-                                                        <div class="machine-card-header">
-                                                            <p class="machine-card-category">@machine.CategoryDisplayName</p>
-                                                            <h3 class="machine-card-title">@machine.DisplayName</h3>
-                                                        </div>
-                                                        <div class="machine-card-actions">
-                                                            <a class="btn-gamex machine-card-cta"
-                                                               asp-page="/Offer/MachineRental/Details"
-                                                               asp-route-slug="@machine.Slug">
-                                                                Zobacz szczegóły
-                                                            </a>
-                                                        </div>
-                                                    </div>
-                                                </article>
+                                                <partial name="/Pages/Offer/_OfferCard.cshtml" model="GamexBusinessPage.Models.Catalog.OfferCard.For(machine, OfferUrls.Machine(machine))" />
                                             </div>
                                         }
                                     </div>
@@ -125,7 +105,14 @@
                         </div>
                     }
 
-                    <div class="machine-detail-card mt-5">
+                    @if (Model.CategoryText is not null)
+                    {
+                        <div class="mt-5">
+                            @await Html.PartialAsync("/Pages/Offer/_OfferText.cshtml", GamexBusinessPage.Models.Catalog.PageText.Parse(Model.CategoryText.Text))
+                        </div>
+                    }
+
+                    <div class="machine-detail-card @(Model.CategoryText is null ? "mt-5" : "mt-4")">
                         <h2>Jak działa wynajem maszyn w GAMEX?</h2>
                         <p class="section-text">
                             Maszyna przyjeżdża z naszym operatorem, więc nie potrzebujesz uprawnień ani warsztatu.
@@ -136,10 +123,10 @@
                         </p>
                         <p class="section-text mb-0">
                             Najczęściej wynajmowane pozycje to
-                            <a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Koparki">koparki</a>,
-                            <a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Minikoparki">minikoparki</a>,
-                            <a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Walce">walce drogowe</a>
-                            oraz <a asp-page="/Offer/MachineRental/MachineRental" asp-route-category="Rozkładarki asfaltu">rozkładarki asfaltu</a>.
+                            <a href="@Model.CategoryUrl("Koparki")">koparki</a>,
+                            <a href="@Model.CategoryUrl("Minikoparki")">minikoparki</a>,
+                            <a href="@Model.CategoryUrl("Walce")">walce drogowe</a>
+                            oraz <a href="@Model.CategoryUrl("Rozkładarki asfaltu")">rozkładarki asfaltu</a>.
                             Potrzebujesz całej ekipy? Sprawdź nasze
                             <a asp-page="/Offer/Services/Services">usługi drogowe i brukarskie</a>.
                         </p>

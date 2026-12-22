@@ -18,9 +18,9 @@ namespace GamexBusinessPage.Services.Seo;
 public sealed class SiteMarkdown
 {
     public const string BaseUrl = "https://gamex-olkusz.pl";
-    public const string MachinesPath = "/oferta/wypozyczenie-maszyn";
-    public const string ServicesPath = "/oferta/uslugi";
-    public const string TransportPath = "/oferta/transport";
+    public const string MachinesPath = OfferUrls.Machines;
+    public const string ServicesPath = OfferUrls.Services;
+    public const string TransportPath = OfferUrls.Transport;
 
     private readonly CatalogCache _catalogCache;
 
@@ -119,6 +119,7 @@ public sealed class SiteMarkdown
         {
             md.AppendLine($"## {Escape(category.DisplayName)}");
             md.AppendLine();
+            AppendCategoryText(md, category.Key);
             foreach (var machine in category.Machines)
             {
                 AppendMachine(md, machine, "###");
@@ -169,10 +170,7 @@ public sealed class SiteMarkdown
             md.AppendLine();
             foreach (var service in category.Services)
             {
-                md.AppendLine($"### {Escape(service.Name)}");
-                md.AppendLine();
-                AppendParagraph(md, service.Description);
-                AppendParagraph(md, service.Highlight);
+                AppendOfferItem(md, service, OfferUrls.Service(service), "###");
             }
         }
 
@@ -196,21 +194,65 @@ public sealed class SiteMarkdown
         {
             md.AppendLine($"## {Escape(category.DisplayName)}");
             md.AppendLine();
+            AppendCategoryText(md, category.Key);
             foreach (var transport in category.Transports)
             {
-                md.AppendLine($"### {Escape(transport.Vehicle)}");
-                md.AppendLine();
-                AppendParagraph(md, transport.Description);
-                if (!string.IsNullOrWhiteSpace(transport.WeightLimit))
-                {
-                    md.AppendLine($"Ładowność: {Escape(transport.WeightLimit)}");
-                    md.AppendLine();
-                }
-                AppendParagraph(md, transport.Highlight);
+                AppendOfferItem(md, transport, OfferUrls.TransportItem(transport), "###");
             }
         }
 
         return md.ToString();
+    }
+
+    /// <summary>One service, or null when the slug is unknown.</summary>
+    public string? Service(string slug)
+    {
+        var service = _catalogCache.GetServiceCatalog().Categories
+            .SelectMany(category => category.Services)
+            .FirstOrDefault(service => string.Equals(service.Slug, slug, StringComparison.OrdinalIgnoreCase));
+        return service is null ? null : OfferItemPage(service, OfferUrls.Service(service), "Pozostałe usługi", ServicesPath);
+    }
+
+    /// <summary>One means of transport, or null when the slug is unknown.</summary>
+    public string? TransportItem(string slug)
+    {
+        var transport = _catalogCache.GetTransportCatalog().Categories
+            .SelectMany(category => category.Transports)
+            .FirstOrDefault(transport => string.Equals(transport.Slug, slug, StringComparison.OrdinalIgnoreCase));
+        return transport is null ? null : OfferItemPage(transport, OfferUrls.TransportItem(transport), "Pozostały transport", TransportPath);
+    }
+
+    private static string OfferItemPage(OfferItem item, string path, string othersLabel, string listPath)
+    {
+        var md = new StringBuilder();
+        AppendOfferItem(md, item, path, "#");
+        if (!string.IsNullOrWhiteSpace(item.PageText))
+        {
+            md.AppendLine(PageText.ToMarkdown(item.PageText, BaseUrl));
+            md.AppendLine();
+        }
+        md.AppendLine("## Kontakt i wycena");
+        md.AppendLine();
+        AppendContact(md);
+        md.AppendLine();
+        md.AppendLine($"{othersLabel}: [lista]({BaseUrl}{MarkdownUrlFor(listPath)}).");
+
+        return md.ToString();
+    }
+
+    private static void AppendOfferItem(StringBuilder md, OfferItem item, string path, string heading)
+    {
+        md.AppendLine($"{heading} {Escape(item.DisplayName)}");
+        md.AppendLine();
+        md.AppendLine($"- Kategoria: {Escape(item.CategoryDisplayName)}");
+        md.AppendLine($"- Strona: [{BaseUrl}{path}]({BaseUrl}{path})");
+        if (item is TransportItem { WeightLimit.Length: > 0 } transport)
+        {
+            md.AppendLine($"- Ładowność: {Escape(transport.WeightLimit)}");
+        }
+        md.AppendLine();
+        AppendParagraph(md, item.Description);
+        AppendParagraph(md, item.Highlight);
     }
 
     private static void AppendMachine(StringBuilder md, MachineItem machine, string heading)
@@ -242,6 +284,20 @@ public sealed class SiteMarkdown
         AppendParagraph(md, machine.Description);
         AppendParagraph(md, machine.RentalOptions);
         AppendParagraph(md, machine.Notes);
+    }
+
+    private static void AppendCategoryText(StringBuilder md, string categoryKey)
+    {
+        if (CategoryText.For(categoryKey) is not { } text)
+        {
+            return;
+        }
+
+        md.AppendLine(text.Lead);
+        md.AppendLine();
+        // One level down, because the category itself is a "##" heading here.
+        md.AppendLine(PageText.ToMarkdown(text.Text, BaseUrl).Replace("## ", "### "));
+        md.AppendLine();
     }
 
     private static void AppendContact(StringBuilder md)
@@ -325,16 +381,7 @@ public sealed class SiteMarkdown
             }
         }
 
-        public static string OpeningHours
-        {
-            get
-            {
-                var hours = ((Dictionary<string, object?>[])Schema["openingHoursSpecification"]!)[0];
-                var days = (string[])hours["dayOfWeek"]!;
-                var range = days.Length == 6 && days[^1] == "Saturday" ? "pon.–sob." : "pon.–pt.";
-                return $"{range} {hours["opens"]}–{hours["closes"]}";
-            }
-        }
+        public static string OpeningHours => OfficeHours.Text;
 
         public static IEnumerable<string> AreaServed =>
             ((object[])Schema["areaServed"]!)
@@ -368,6 +415,16 @@ public sealed class SiteMarkdown
 
         app.MapGet(TransportPath + ".md", (SiteMarkdown site, HttpContext context) =>
             Respond(context, site.Transport(), TransportPath));
+
+        app.MapGet(ServicesPath + "/{slug}.md", (string slug, SiteMarkdown site, HttpContext context) =>
+            site.Service(slug) is { } markdown
+                ? Respond(context, markdown, $"{ServicesPath}/{slug}")
+                : Results.NotFound());
+
+        app.MapGet(TransportPath + "/{slug}.md", (string slug, SiteMarkdown site, HttpContext context) =>
+            site.TransportItem(slug) is { } markdown
+                ? Respond(context, markdown, $"{TransportPath}/{slug}")
+                : Results.NotFound());
     }
 
     private static IResult Respond(HttpContext context, string markdown, string? canonicalPath)

@@ -123,14 +123,14 @@ public class ServiceEditModel : PageModel
                 data[categoryKey] = targetItems;
             }
 
-            if (targetItems.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)))
+            var newItem = await CreateServiceItemAsync(newImagePaths);
+            if (AdminCatalogService.DescribeAddressConflict(data, categoryKey, newItem.Slug, item => item.Slug) is { } conflict)
             {
-                ModelState.AddModelError(string.Empty, "Usługa o tej nazwie już istnieje w tej kategorii.");
+                ModelState.AddModelError(string.Empty, conflict);
                 LoadExistingImages();
                 return Page();
             }
 
-            var newItem = await CreateServiceItemAsync(newImagePaths);
             // An edited item keeps the place it was given on /admin/order.
             targetItems.Insert(targetItems == originalItems ? originalIndex : targetItems.Count, newItem);
             _catalogService.SaveServiceData(data);
@@ -275,6 +275,7 @@ public class ServiceEditModel : PageModel
             Description = service.Description,
             Highlight = service.Highlight
         };
+        ServiceInput.ReadPageFrom(service);
 
         OriginalServiceCategory = Category;
         OriginalServiceName = Name;
@@ -362,13 +363,16 @@ public class ServiceEditModel : PageModel
             allImages[0].IsMain = true;
         }
 
-        return new ServiceItem
+        var item = new ServiceItem
         {
             Name = NormalizeKey(ServiceInput.Name),
             Description = NormalizeKey(ServiceInput.Description),
             Images = allImages,
             Highlight = NormalizeKey(ServiceInput.Highlight)
         };
+        ServiceInput.WritePageTo(item);
+
+        return item;
     }
 
     private int GetPreviewImageIndex(string previewImagePath)
@@ -387,7 +391,7 @@ public class ServiceEditModel : PageModel
         return value?.Trim() ?? string.Empty;
     }
 
-    public sealed class ServiceEditor
+    public sealed class ServiceEditor : OfferPageEditor
     {
         [Required(ErrorMessage = "Podaj kategorię.")]
         [StringLength(200, ErrorMessage = "Kategoria może mieć maksymalnie 200 znaków.")]

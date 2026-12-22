@@ -207,7 +207,7 @@
         // Spying only makes sense while every category is on the page. On a
         // filtered view the server already marks the selected one.
         var sections = document.querySelectorAll(
-            ".machine-category, .services-category, .transport-category"
+            ".machine-category"
         );
         if (sections.length < 2) return;
 
@@ -298,7 +298,7 @@
                     // reading the new list instead of the old one.
                     var settle = function () {
                         var listing = document.querySelector(
-                            ".machine-grid, .services-grid, .transport-grid, .machine-empty-state"
+                            ".machine-grid, .machine-empty-state"
                         );
                         if (!listing) return;
 
@@ -360,7 +360,6 @@
             var url;
             try { url = new URL(link.href, window.location.href); } catch (e) { return; }
             if (url.origin !== window.location.origin) return;
-            if (url.pathname !== window.location.pathname) return;
 
             event.preventDefault();
             loadCategory(url.pathname + url.search, true);

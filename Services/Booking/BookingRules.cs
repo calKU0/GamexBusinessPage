@@ -6,13 +6,6 @@ namespace GamexBusinessPage.Services.Booking;
 /// </summary>
 public static class BookingRules
 {
-    /// <summary>Office hours, the same as in the site header: Mon-Sat 6:00-16:00.</summary>
-    public const int OpeningHour = 6;
-
-    public const int ClosingHour = 16;
-
-    public const DayOfWeek ClosedDay = DayOfWeek.Sunday;
-
     /// <summary>The longest single booking, in calendar days.</summary>
     public const int MaxDays = 30;
 
@@ -69,22 +62,22 @@ public static class BookingRules
         {
             errors["startsAt"] = $"Kalendarz jest otwarty na {HorizonDays} dni do przodu.";
         }
-        else if (start.DayOfWeek == ClosedDay)
+        else if (OfficeHours.On(start.DayOfWeek) is not { } startDay)
         {
             errors["startsAt"] = "W niedzielę nie wydajemy maszyn.";
         }
-        else if (start.Hour < OpeningHour || start.Hour >= ClosingHour)
+        else if (start.Hour < startDay.Opens || start.Hour >= startDay.Closes)
         {
-            errors["startsAt"] = $"Pracujemy od {OpeningHour}:00 do {ClosingHour}:00.";
+            errors["startsAt"] = DescribeHours(start.DayOfWeek, startDay);
         }
 
-        if (end.DayOfWeek == ClosedDay)
+        if (OfficeHours.On(end.DayOfWeek) is not { } endDay)
         {
             errors["endsAt"] = "W niedzielę nie odbieramy maszyn.";
         }
-        else if (end.Hour <= OpeningHour || end.Hour > ClosingHour)
+        else if (end.Hour <= endDay.Opens || end.Hour > endDay.Closes)
         {
-            errors["endsAt"] = $"Pracujemy od {OpeningHour}:00 do {ClosingHour}:00.";
+            errors["endsAt"] = DescribeHours(end.DayOfWeek, endDay);
         }
         else if ((end.Date - start.Date).TotalDays >= MaxDays)
         {
@@ -93,6 +86,9 @@ public static class BookingRules
 
         return errors;
     }
+
+    private static string DescribeHours(DayOfWeek day, DayHours hours) =>
+        $"{(day == DayOfWeek.Saturday ? "W sobotę" : "Od poniedziałku do piątku")} pracujemy od {hours.Opens}:00 do {hours.Closes}:00.";
 
     private static bool IsFullHour(DateTime value) => value.TimeOfDay.Ticks % TimeSpan.TicksPerHour == 0;
 }

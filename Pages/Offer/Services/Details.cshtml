@@ -1,0 +1,10 @@
+@page "/oferta/uslugi/{slug}"
+@model GamexBusinessPage.Pages.Services.ServiceDetailsModel
+
+<partial name="/Pages/Offer/_OfferItem.cshtml" model="Model" />
+
+@section Schema {
+    <script type="application/ld+json">
+        @Html.Raw(Model.SchemaJson)
+    </script>
+}

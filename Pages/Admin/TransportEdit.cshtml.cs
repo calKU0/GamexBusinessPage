@@ -123,14 +123,14 @@ public class TransportEditModel : PageModel
                 data[categoryKey] = targetItems;
             }
 
-            if (targetItems.Any(item => string.Equals(item.Vehicle, vehicleName, StringComparison.OrdinalIgnoreCase)))
+            var newItem = await CreateTransportItemAsync(newImagePaths);
+            if (AdminCatalogService.DescribeAddressConflict(data, categoryKey, newItem.Slug, item => item.Slug) is { } conflict)
             {
-                ModelState.AddModelError(string.Empty, "Pozycja o tej nazwie już istnieje w tej kategorii.");
+                ModelState.AddModelError(string.Empty, conflict);
                 LoadExistingImages();
                 return Page();
             }
 
-            var newItem = await CreateTransportItemAsync(newImagePaths);
             // An edited item keeps the place it was given on /admin/order.
             targetItems.Insert(targetItems == originalItems ? originalIndex : targetItems.Count, newItem);
             _catalogService.SaveTransportData(data);
@@ -184,6 +184,7 @@ public class TransportEditModel : PageModel
             WeightLimit = transport.WeightLimit,
             Highlight = transport.Highlight
         };
+        TransportInput.ReadPageFrom(transport);
 
         OriginalTransportCategory = Category;
         OriginalTransportVehicle = Vehicle;
@@ -366,7 +367,7 @@ public class TransportEditModel : PageModel
             allImages[0].IsMain = true;
         }
 
-        return new TransportItem
+        var item = new TransportItem
         {
             Vehicle = NormalizeKey(TransportInput.Vehicle),
             Description = NormalizeKey(TransportInput.Description),
@@ -374,6 +375,9 @@ public class TransportEditModel : PageModel
             WeightLimit = NormalizeKey(TransportInput.WeightLimit),
             Highlight = NormalizeKey(TransportInput.Highlight)
         };
+        TransportInput.WritePageTo(item);
+
+        return item;
     }
 
     private int GetPreviewImageIndex(string previewImagePath)
@@ -392,7 +396,7 @@ public class TransportEditModel : PageModel
         return value?.Trim() ?? string.Empty;
     }
 
-    public sealed class TransportEditor
+    public sealed class TransportEditor : OfferPageEditor
     {
         [Required(ErrorMessage = "Podaj kategorię.")]
         [StringLength(200, ErrorMessage = "Kategoria może mieć maksymalnie 200 znaków.")]

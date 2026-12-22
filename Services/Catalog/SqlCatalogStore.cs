@@ -59,6 +59,9 @@ public sealed class SqlCatalogStore : ICatalogStore
             Name = row.Name,
             Description = row.Description,
             Highlight = row.Highlight,
+            PageHeading = row.PageHeading,
+            PageText = row.PageText,
+            MetaDescription = row.MetaDescription,
             Images = ToImages(row.Images)
         });
         return data.Count > 0 ? data : _json.LoadServices();
@@ -76,6 +79,9 @@ public sealed class SqlCatalogStore : ICatalogStore
             Description = row.Description,
             WeightLimit = row.WeightLimit,
             Highlight = row.Highlight,
+            PageHeading = row.PageHeading,
+            PageText = row.PageText,
+            MetaDescription = row.MetaDescription,
             Images = ToImages(row.Images)
         });
         return data.Count > 0 ? data : _json.LoadTransport();
@@ -180,6 +186,9 @@ public sealed class SqlCatalogStore : ICatalogStore
                 row.Name = item.Name;
                 row.Description = item.Description;
                 row.Highlight = item.Highlight;
+                row.PageHeading = item.PageHeading;
+                row.PageText = item.PageText;
+                row.MetaDescription = item.MetaDescription;
                 row.SortOrder = sortOrder++;
                 SyncImages(row.Images, item.Images);
             }
@@ -211,6 +220,9 @@ public sealed class SqlCatalogStore : ICatalogStore
                 row.Description = item.Description;
                 row.WeightLimit = item.WeightLimit;
                 row.Highlight = item.Highlight;
+                row.PageHeading = item.PageHeading;
+                row.PageText = item.PageText;
+                row.MetaDescription = item.MetaDescription;
                 row.SortOrder = sortOrder++;
                 SyncImages(row.Images, item.Images);
             }

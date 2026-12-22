@@ -1,3 +1,4 @@
+using GamexBusinessPage.Services.Seo;
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -21,6 +22,15 @@ public sealed class MachineCatalog
     {
         return Machines.FirstOrDefault(machine => string.Equals(machine.Slug, slug, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// Address of a category, or of the whole list when the panel no longer has it:
+    /// some links on the site name a category in the page itself.
+    /// </summary>
+    public string CategoryUrl(string key) =>
+        Categories.Any(category => string.Equals(category.Key, key, StringComparison.OrdinalIgnoreCase))
+            ? OfferUrls.Category(OfferUrls.Machines, key)
+            : OfferUrls.Machines;
 
     /// <summary>Builds the catalog from its categories, given in display order.</summary>
     public static MachineCatalog Create(IReadOnlyDictionary<string, List<MachineItem>> data)
@@ -53,7 +63,8 @@ public sealed class MachineCatalog
             return string.Empty;
         }
 
-        var normalized = value.ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        // Unlike the other Polish letters, this one has no separate mark for the loop below to drop.
+        var normalized = value.ToLowerInvariant().Replace('\u0142', 'l').Normalize(NormalizationForm.FormD);
         var builder = new StringBuilder(normalized.Length);
 
         foreach (var ch in normalized)

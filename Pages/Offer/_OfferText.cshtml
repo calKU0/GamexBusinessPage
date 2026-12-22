@@ -1,0 +1,35 @@
+@using GamexBusinessPage.Models.Catalog
+@model IReadOnlyList<PageTextSection>
+@* Sections of text as cards in pairs. The longer text of a pair gets the wider card,
+   so both end up about as tall. An odd last section fills the row. *@
+@functions {
+    private string? WidthClass(int index)
+    {
+        var other = index % 2 == 0 ? index + 1 : index - 1;
+        if (other >= Model.Count)
+        {
+            return "offer-text-full";
+        }
+
+        var share = (double)PageText.EstimateLines(Model[index])
+            / (PageText.EstimateLines(Model[index]) + PageText.EstimateLines(Model[other]));
+        return share switch
+        {
+            > 0.54 => "offer-text-wide",
+            < 0.46 => "offer-text-narrow",
+            _ => null
+        };
+    }
+}
+<div class="offer-text">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        <section class="machine-detail-card machine-about @WidthClass(i)">
+            @if (Model[i].Heading is not null)
+            {
+                <h2>@Model[i].Heading</h2>
+            }
+            @Html.Raw(PageText.ToHtml(Model[i].Blocks))
+        </section>
+    }
+</div>

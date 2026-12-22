@@ -4,9 +4,7 @@
 
 <section class="machine-detail-card machine-booking" id="machine-booking"
          data-machine-id="@Model.Id"
-         data-opening-hour="@BookingRules.OpeningHour"
-         data-closing-hour="@BookingRules.ClosingHour"
-         data-closed-day="@((int)BookingRules.ClosedDay)"
+         data-hours="@OfficeHours.Json"
          data-horizon-days="@BookingRules.HorizonDays">
     <h2>Wolne terminy</h2>
     <noscript><style>.machine-booking .booking-legend, #machine-calendar { display: none }</style></noscript>

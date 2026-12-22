@@ -18,13 +18,7 @@ public class DetailsModel : PageModel
         _catalogCache = catalogCache;
     }
 
-    public IReadOnlyList<MachineCategory> Categories { get; private set; } = Array.Empty<MachineCategory>();
-
     public MachineItem? Machine { get; private set; }
-
-    public string? SelectedCategoryKey { get; private set; }
-
-    public IReadOnlyList<CategoryLinkItem> CategoryLinks { get; private set; } = Array.Empty<CategoryLinkItem>();
 
     public ContactFormViewModel ContactForm { get; private set; } = new(Array.Empty<MachineItem>(), null, true);
 
@@ -34,29 +28,23 @@ public class DetailsModel : PageModel
     [TempData]
     public bool? ContactFormStatusSuccess { get; set; }
 
+    /// <summary>Machines of the same category first, then of the nearest ones on the listing.</summary>
+    public IReadOnlyList<MachineItem> RelatedMachines { get; private set; } = [];
+
+    /// <summary>Services and transport whose own text links to this machine or its category.</summary>
+    public IReadOnlyList<(string Name, string Url)> RelatedOffer { get; private set; } = [];
+
     public string? SchemaJson { get; private set; }
 
     public IActionResult OnGet(string slug)
     {
         var catalog = _catalogCache.GetMachineCatalog();
-        Categories = catalog.Categories;
         Machine = catalog.FindBySlug(slug);
 
         if (Machine is null)
         {
             return NotFound();
         }
-
-        SelectedCategoryKey = Machine.CategoryKey;
-
-        // Url.Page takes a page path, not a routed URL. Passing the URL returned
-        // null here, which left every link as "#".
-        CategoryLinks = CategoryFilterLinks.Build(
-            Url,
-            "/Offer/MachineRental/MachineRental",
-            "Wszystkie maszyny",
-            Categories.Select(item => (item.Key, item.DisplayName)),
-            SelectedCategoryKey);
 
         var machines = catalog.Machines
             .OrderBy(machine => machine.CategoryDisplayName)
@@ -65,7 +53,10 @@ public class DetailsModel : PageModel
 
         ContactForm = new ContactFormViewModel(machines, Machine.Slug, true, null, ContactFormStatusMessage, ContactFormStatusSuccess);
 
-        ViewData["Title"] = $"Wynajem {Machine.DisplayName} | GAMEX Olkusz";
+        RelatedMachines = FindRelatedMachines(catalog, Machine);
+        RelatedOffer = FindRelatedOffer(Machine);
+
+        ViewData["Title"] = BuildTitle(Machine);
         ViewData["MarkdownUrl"] = SiteMarkdown.MarkdownUrlFor($"{SiteMarkdown.MachinesPath}/{Machine.Slug}");
         // When a machine carries its own description, its first sentence becomes the
         // meta description, so every card gets unique copy rather than a variant of
@@ -107,45 +98,14 @@ public class DetailsModel : PageModel
 
         var localBusiness = SchemaFactory.GetLocalBusinessSchema(baseUrl);
 
-        // Url.Page with a routed URL returns null, which left this as the home page
-        // address in the breadcrumb and the offer.
         var detailsUrl = $"{baseUrl}/oferta/wypozyczenie-maszyn/{Machine.Slug}";
 
-        var breadcrumbSchema = new Dictionary<string, object?>
-        {
-            ["@type"] = "BreadcrumbList",
-            ["itemListElement"] = new object[]
-            {
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 1,
-                    ["name"] = "Strona główna",
-                    ["item"] = $"{baseUrl}/"
-                },
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 2,
-                    ["name"] = "Oferta",
-                    ["item"] = $"{baseUrl}/oferta"
-                },
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 3,
-                    ["name"] = "Wypożyczenie maszyn",
-                    ["item"] = $"{baseUrl}/oferta/wypozyczenie-maszyn"
-                },
-                new Dictionary<string, object?>
-                {
-                    ["@type"] = "ListItem",
-                    ["position"] = 4,
-                    ["name"] = Machine.DisplayName,
-                    ["item"] = detailsUrl
-                }
-            }
-        };
+        var breadcrumbSchema = SchemaBuilder.BuildBreadcrumb(
+            ("Strona główna", $"{baseUrl}/"),
+            ("Oferta", $"{baseUrl}/oferta"),
+            ("Wypożyczenie maszyn", baseUrl + OfferUrls.Machines),
+            (Machine.CategoryDisplayName ?? string.Empty, baseUrl + OfferUrls.Category(OfferUrls.Machines, Machine.CategoryKey ?? string.Empty)),
+            (Machine.DisplayName, detailsUrl));
 
         // Opis maszyny, jesli istnieje, jest znacznie lepszym sygnalem niz szablon.
         var machineSchema = SchemaFactory.BuildMachineRentalService(
@@ -165,5 +125,42 @@ public class DetailsModel : PageModel
         SchemaJson = SchemaBuilder.Serialize(schemaGraph);
 
         return Page();
+    }
+
+    private static List<MachineItem> FindRelatedMachines(MachineCatalog catalog, MachineItem machine)
+    {
+        const int count = 3;
+        var categories = catalog.Categories.Select(category => category.Key).ToList();
+        var own = categories.IndexOf(machine.CategoryKey ?? string.Empty);
+
+        return catalog.Categories
+            .OrderBy(category => Math.Abs(categories.IndexOf(category.Key) - own))
+            .SelectMany(category => category.Machines)
+            .Where(other => other != machine)
+            .Take(count)
+            .ToList();
+    }
+
+    private List<(string Name, string Url)> FindRelatedOffer(MachineItem machine)
+    {
+        var links = new[] { OfferUrls.Machine(machine), OfferUrls.Category(OfferUrls.Machines, machine.CategoryKey ?? string.Empty) };
+        bool MentionsMachine(OfferItem item) => links.Any(link => item.PageText?.Contains($"]({link})", StringComparison.Ordinal) == true);
+
+        var services = _catalogCache.GetServiceCatalog().Categories.SelectMany(category => category.Services)
+            .Where(MentionsMachine).Select(service => (service.DisplayName, OfferUrls.Service(service)));
+        var transport = _catalogCache.GetTransportCatalog().Categories.SelectMany(category => category.Transports)
+            .Where(MentionsMachine).Select(item => (item.DisplayName, OfferUrls.TransportItem(item)));
+
+        return services.Concat(transport).ToList();
+    }
+
+    /// <summary>
+    /// Google shows about 60 characters, so a long name does without "z operatorem".
+    /// </summary>
+    private static string BuildTitle(MachineItem machine)
+    {
+        var name = MachineCategoryPhrases.RentalName(machine);
+
+        return name.Length <= 42 ? $"{name} z operatorem | GAMEX Olkusz" : $"{name} | GAMEX Olkusz";
     }
 }

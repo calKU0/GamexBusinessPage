@@ -32,7 +32,7 @@ public static class SiteUrls
         // "Bomag Bomag BPR 60/65 D" had the brand twice in the model name.
         ["bomag-bomag-bpr-6065-d"] = "/oferta/wypozyczenie-maszyn/bomag-bpr-6065-d",
         // A duplicate entry, removed. Its category lists the remaining compactor.
-        ["atlas-copco1"] = "/oferta/wypozyczenie-maszyn?category=Zag%C4%99szczarki",
+        ["atlas-copco1"] = "/oferta/wypozyczenie-maszyn/zageszczarki",
     };
 
     /// <summary>

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+using GamexBusinessPage.Services.Seo;
 
 namespace GamexBusinessPage.Models.Catalog;
 
@@ -37,7 +37,8 @@ public sealed class CategoryLinkItem
 }
 
 /// <summary>
-/// Builds the category sidebar for the catalog listings.
+/// The categories of a listing: the links in its sidebar and the one selected by
+/// the address.
 /// </summary>
 /// <remarks>
 /// Each category keeps its own URL rather than being an anchor on one long page.
@@ -57,32 +58,57 @@ public static class CategoryFilterLinks
     /// </summary>
     public static string AnchorFor(string key) => MachineCatalog.BuildSlug(key);
 
-    /// <summary>
-    /// Builds the links. <paramref name="pagePath"/> is the Razor page path such
-    /// as "/Offer/Services/Services" - passing the routed URL instead returns
-    /// null from the URL helper, which is what left every link as "#".
-    /// </summary>
     public static IReadOnlyList<CategoryLinkItem> Build(
-        IUrlHelper url,
-        string pagePath,
+        string listPath,
         string allLabel,
         IEnumerable<(string Key, string DisplayName)> categories,
         string? selectedKey)
     {
         var links = new List<CategoryLinkItem>
         {
-            new(allLabel, url.Page(pagePath) ?? "/", string.IsNullOrWhiteSpace(selectedKey), AllAnchorId)
+            new(allLabel, listPath, string.IsNullOrWhiteSpace(selectedKey), AllAnchorId)
         };
 
         foreach (var (key, displayName) in categories)
         {
             links.Add(new CategoryLinkItem(
                 displayName,
-                url.Page(pagePath, new { category = key }) ?? "/",
+                OfferUrls.Category(listPath, key),
                 string.Equals(selectedKey, key, StringComparison.OrdinalIgnoreCase),
                 AnchorFor(key)));
         }
 
         return links;
+    }
+
+    /// <summary>
+    /// The key of the category in the address, or null on the full listing.
+    /// </summary>
+    /// <remarks>
+    /// The value is then taken out of the route: links to the same page would
+    /// otherwise inherit it, and "all machines" in the menu would lead back to the
+    /// category being viewed.
+    /// </remarks>
+    public static string? TakeSelected(HttpRequest request, IEnumerable<string> keys)
+    {
+        return request.RouteValues.Remove("category", out var slug)
+            ? keys.FirstOrDefault(key => string.Equals(AnchorFor(key), slug?.ToString(), StringComparison.OrdinalIgnoreCase))
+            : null;
+    }
+
+    /// <summary>
+    /// Where an address from before the categories had paths of their own
+    /// ("?category=Koparki") lives now, or null when the request is not one.
+    /// Google has many of them indexed.
+    /// </summary>
+    public static string? MovedTo(HttpRequest request, string listPath, IEnumerable<string> keys)
+    {
+        if (!request.Query.TryGetValue("category", out var value))
+        {
+            return null;
+        }
+
+        var key = keys.FirstOrDefault(key => string.Equals(key, value.ToString().Trim(), StringComparison.OrdinalIgnoreCase));
+        return key is null ? listPath : OfferUrls.Category(listPath, key);
     }
 }

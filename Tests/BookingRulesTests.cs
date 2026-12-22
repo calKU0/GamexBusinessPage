@@ -8,10 +8,11 @@ public sealed class BookingRulesTests
     private static readonly DateTime Now = new(2027, 3, 1, 9, 0, 0);
 
     [Theory]
-    [InlineData("2027-03-02T06:00", "2027-03-02T16:00")] // tomorrow, whole day
-    [InlineData("2027-03-02T15:00", "2027-03-02T16:00")] // last hour
+    [InlineData("2027-03-02T06:00", "2027-03-02T17:00")] // tomorrow, whole day
+    [InlineData("2027-03-02T16:00", "2027-03-02T17:00")] // last hour
+    [InlineData("2027-03-06T07:00", "2027-03-06T14:00")] // the whole Saturday
     [InlineData("2027-03-05T06:00", "2027-03-09T16:00")] // Friday to Tuesday, over a Sunday
-    [InlineData("2027-08-28T06:00", "2027-08-28T16:00")] // the last open day
+    [InlineData("2027-08-28T07:00", "2027-08-28T14:00")] // the last open day
     public void Accepts(string start, string end)
     {
         Assert.Empty(BookingRules.Validate(DateTime.Parse(start), DateTime.Parse(end), Now, byOffice: false));
@@ -20,9 +21,11 @@ public sealed class BookingRulesTests
     [Theory]
     [InlineData("2027-03-01T12:00", "2027-03-01T14:00", "startsAt")] // today
     [InlineData("2027-03-07T06:00", "2027-03-08T16:00", "startsAt")] // starts on Sunday
-    [InlineData("2027-03-06T06:00", "2027-03-07T16:00", "endsAt")]   // ends on Sunday
+    [InlineData("2027-03-06T07:00", "2027-03-07T14:00", "endsAt")]   // ends on Sunday
     [InlineData("2027-03-02T05:00", "2027-03-02T10:00", "startsAt")] // before opening
-    [InlineData("2027-03-02T10:00", "2027-03-02T17:00", "endsAt")]   // after closing
+    [InlineData("2027-03-02T10:00", "2027-03-02T18:00", "endsAt")]   // after closing
+    [InlineData("2027-03-06T06:00", "2027-03-06T12:00", "startsAt")] // before opening on Saturday
+    [InlineData("2027-03-05T10:00", "2027-03-06T15:00", "endsAt")]   // after closing on Saturday
     [InlineData("2027-03-02T10:30", "2027-03-02T12:00", "startsAt")] // half past
     [InlineData("2027-03-02T10:00", "2027-03-02T10:00", "endsAt")]   // no length
     [InlineData("2027-03-02T06:00", "2027-04-01T16:00", "endsAt")]   // 31 days

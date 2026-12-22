@@ -53,6 +53,8 @@
             <span asp-validation-for="Input.Subject" class="text-danger"></span>
         </div>
 
+        @if (Model.Machines.Count > 0)
+        {
         <div class="form-group col-12">
             @{ var selectedMachine = !string.IsNullOrWhiteSpace(Model.SelectedMachineSlug)
                     ? Model.Machines.FirstOrDefault(m => string.Equals(m.Slug, Model.SelectedMachineSlug, StringComparison.OrdinalIgnoreCase))
@@ -77,16 +79,18 @@
                     <div class="select-options">
                         @foreach (var group in Model.Machines.GroupBy(m => m.CategoryDisplayName))
                         {
-                            <div class="select-group">@group.Key</div>
+                            <div>
+                                <div class="select-group">@group.Key</div>
 
-                            @foreach (var machine in group.OrderBy(m => m.DisplayName))
-                            {
-                                <div class="select-option"
-                                     data-value="@machine.Slug"
-                                     data-image="@machine.MainImagePath">
-                                    @machine.DisplayName
-                                </div>
-                            }
+                                @foreach (var machine in group.OrderBy(m => m.DisplayName))
+                                {
+                                    <div class="select-option"
+                                         data-value="@machine.Slug"
+                                         data-image="@machine.MainImagePath">
+                                        @machine.DisplayName
+                                    </div>
+                                }
+                            </div>
                         }
                     </div>
 
@@ -96,6 +100,7 @@
 
             <span asp-validation-for="Input.Machine" class="text-danger"></span>
         </div>
+        }
 
         <div class="form-group col-12">
             <label for="contact-message" class="form-label">Wiadomość</label>
@@ -156,10 +161,18 @@
 
         const preview = document.getElementById("machine-hover-preview");
 
+        const hidePreview = function () {
+            if (preview) {
+                preview.style.display = "none";
+            }
+        };
+
         /* OPEN / CLOSE */
         trigger.addEventListener("click", function (e) {
 
             e.stopPropagation();
+
+            hidePreview();
 
             const isOpen = options.style.display === "block";
 
@@ -194,21 +207,17 @@
             options.style.display = "none";
             trigger.classList.remove("active");
 
-            if (preview) {
-                preview.style.display = "none";
-            }
+            hidePreview();
         });
 
         /* IMAGE HOVER */
         options.addEventListener("mouseover", function (e) {
 
             const option = e.target.closest(".select-option");
-            if (!option || !preview) return;
+            const image = option?.dataset.image;
 
-            const image = option.dataset.image;
-
-            if (!image) {
-                preview.style.display = "none";
+            if (!image || !preview) {
+                hidePreview();
                 return;
             }
 
@@ -216,13 +225,18 @@
             preview.style.display = "block";
         });
 
+        options.addEventListener("mouseleave", hidePreview);
+
         /* IMAGE FOLLOW CURSOR */
         document.addEventListener("mousemove", function (e) {
 
             if (!preview || preview.style.display !== "block") return;
 
-            preview.style.left = (e.clientX + 20) + "px";
-            preview.style.top = (e.clientY + 20) + "px";
+            /* Kept on the screen: the list often reaches the bottom of the window. */
+            const left = Math.min(e.clientX + 20, window.innerWidth - preview.offsetWidth - 10);
+            const top = Math.min(e.clientY + 20, window.innerHeight - preview.offsetHeight - 10);
+            preview.style.left = left + "px";
+            preview.style.top = top + "px";
         });
 
     });

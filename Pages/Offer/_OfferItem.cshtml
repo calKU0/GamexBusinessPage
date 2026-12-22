@@ -1,0 +1,134 @@
+@using GamexBusinessPage.Models.Catalog
+@model GamexBusinessPage.Pages.Offer.OfferItemPageModel
+@{
+    var item = Model.Item;
+    // The main photo first; the others follow below it.
+    var photos = item.Images
+        .Where(image => !string.IsNullOrWhiteSpace(image.Path))
+        .OrderByDescending(image => image.IsMain)
+        .ToList();
+    // Most of the text goes below both columns. A few sections stay above to even the
+    // columns out: on the left when there is no photo, on the right when the list of
+    // links is short.
+    var besidePhoto = photos.Count > 0 ? 0 : 2;
+    var underLinks = photos.Count > 0 && Model.OtherItems.Count <= 6 ? 1 : 0;
+    var below = Model.Sections.Skip(besidePhoto + underLinks).ToList();
+}
+
+@functions {
+    private void WriteSection(PageTextSection part)
+    {
+        <section class="machine-detail-card machine-about">
+            @if (part.Heading is not null)
+            {
+                <h2>@part.Heading</h2>
+            }
+            @Html.Raw(PageText.ToHtml(part.Blocks))
+        </section>
+    }
+}
+
+@await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
+{
+    ("Strona główna", Url.Page("/Index")),
+    ("Oferta", Url.Page("/Offer/Offer")),
+    (Model.ListName, Model.ListPath),
+    (item.CategoryDisplayName ?? "", Model.CategoryPath),
+    (item.DisplayName, null)
+})
+
+<div class="machine-details-page">
+    <div class="container">
+        <div class="machine-layout">
+            <div class="machine-layout-main">
+                <header class="machine-details-header">
+                    <p class="machine-card-category">@item.CategoryDisplayName</p>
+                    <h1 class="display-6 fw-bold">@item.Heading</h1>
+                    @Html.Raw(PageText.ToHtml(Model.Lead.Blocks, "machine-lead"))
+                </header>
+
+                @if (photos.Count > 0)
+                {
+                    <div class="offer-photos">
+                        @for (var i = 0; i < photos.Count; i++)
+                        {
+                            <img src="@Url.Content(photos[i].Path!)"
+                                 alt="@(SamplePhotos.Find(photos[i].Path) is null ? $"{item.DisplayName} – GAMEX Olkusz, zdjęcie {i + 1}" : $"{item.DisplayName} – zdjęcie poglądowe")"
+                                 loading="@(i == 0 ? "eager" : "lazy")" decoding="async" />
+                        }
+                    </div>
+                    @await Html.PartialAsync("_PhotoCredits", photos)
+                }
+
+                <section>
+                    <h2 class="visually-hidden">Podstawowe informacje</h2>
+                    <dl class="machine-facts">
+                        @foreach (var (name, value) in Model.Facts)
+                        {
+                            <div class="machine-fact">
+                                <dt>@name</dt>
+                                <dd>@value</dd>
+                            </div>
+                        }
+                    </dl>
+                </section>
+
+                @foreach (var part in Model.Sections.Take(besidePhoto))
+                {
+                    WriteSection(part);
+                }
+            </div>
+
+            <aside class="machine-layout-aside" aria-label="Kontakt i pozostała oferta">
+                <section class="machine-detail-card machine-call">
+                    <h2>Zapytaj o wycenę</h2>
+                    <p>Powiedz, co jest do zrobienia, gdzie i na kiedy. Wycena nic nie kosztuje.</p>
+                    <a class="machine-call-number" href="tel:+48601450146">
+                        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone-volume"></use></svg>601 450 146
+                    </a>
+                    <p>@OfficeHours.Text. Możesz też <a href="#offer-inquiry">napisać przez formularz</a>.</p>
+                </section>
+
+                @if (!string.IsNullOrWhiteSpace(item.Highlight))
+                {
+                    <section class="machine-detail-card">
+                        <h2>Warto wiedzieć</h2>
+                        <p>@item.Highlight</p>
+                    </section>
+                }
+
+                @if (Model.OtherItems.Count > 0)
+                {
+                    <nav class="machine-detail-card offer-others" aria-label="@Model.ListName – pozostała oferta">
+                        <h2>Zobacz też</h2>
+                        @foreach (var group in Model.OtherItems.GroupBy(other => other.CategoryDisplayName))
+                        {
+                            <p class="machine-card-category">@group.Key</p>
+                            <ul class="tick-list">
+                                @foreach (var other in group)
+                                {
+                                    <li><a href="@Model.ListPath/@other.Slug">@other.DisplayName</a></li>
+                                }
+                            </ul>
+                        }
+                    </nav>
+                }
+
+                @foreach (var part in Model.Sections.Take(underLinks))
+                {
+                    WriteSection(part);
+                }
+            </aside>
+
+            @if (below.Count > 0)
+            {
+                @await Html.PartialAsync("/Pages/Offer/_OfferText.cshtml", below)
+            }
+        </div>
+
+        <section class="machine-contact-card" id="offer-inquiry">
+            <h2 class="h4">Zapytaj o szczegóły i cenę</h2>
+            @await Html.PartialAsync("_ContactForm", Model.ContactForm)
+        </section>
+    </div>
+</div>

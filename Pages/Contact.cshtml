@@ -10,7 +10,7 @@
 <div class="kontakt-page">
     <section class="page-hero">
         <div class="container">
-            <p class="eyebrow">Kontakt</p>
+            <p class="eyebrow">Kontakt – GAMEX Olkusz</p>
             <h1>Porozmawiajmy o <span>Twojej inwestycji</span></h1>
             <p class="lead">
                 Napisz, co jest do zrobienia, gdzie i na kiedy. Wycena wynajmu maszyn albo robót drogowych
@@ -36,7 +36,7 @@
                             <ul class="kontakt-list">
                                 <li>
                                     <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-location-dot"></use></svg>
-                                    <address class="mb-0">Osiek 233<br />32-300 Osiek</address>
+                                    <address class="mb-0">@CompanyAddress.Street<br />@CompanyAddress.PostalCode @CompanyAddress.City</address>
                                 </li>
                                 <li>
                                     <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
@@ -48,9 +48,22 @@
                                 </li>
                             </ul>
 
+                            <a class="btn-gamex btn-secondary-gamex kontakt-route" href="@CompanyAddress.DirectionsUrl" target="_blank" rel="noopener">
+                                <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-location-dot"></use></svg>Wyznacz trasę
+                            </a>
+
                             <div class="kontakt-hours">
                                 <b>Godziny pracy</b>
-                                poniedziałek – sobota, 6:00 – 16:00
+                                poniedziałek – piątek: @OfficeHours.Weekdays<br />
+                                sobota: @OfficeHours.Saturday<br />
+                                niedziela: nieczynne
+                            </div>
+
+                            <div class="kontakt-hours">
+                                <b>Dojazd</b>
+                                Bazę mamy w Osieku w gminie Olkusz, kilka kilometrów na południowy wschód od centrum Olkusza.
+                                W Małopolsce jest też Osiek koło Oświęcimia, więc w nawigacji sprawdź kod pocztowy @CompanyAddress.PostalCode.
+                                Zanim przyjedziesz obejrzeć maszynę, zadzwoń. Sprawdzimy, czy stoi w bazie, czy pracuje na budowie.
                             </div>
 
                             <div class="kontakt-meta">
@@ -73,7 +86,7 @@
 
     <section class="kontakt-map" aria-label="Lokalizacja siedziby GAMEX na mapie">
         <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2550.7531826499626!2d19.604183876479876!3d50.25919390503484!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x4716e4cb3150e78f%3A0xdd51896c72ba8d41!2sPPUH%20Gamex%20mgr.in%C5%BC%20Grzegorz%20%C5%BBurek!5e0!3m2!1spl!2spl!4v1724447808821!5m2!1spl!2spl"
-                title="Mapa dojazdu do siedziby GAMEX, Osiek 233, 32-300 Osiek"
+                title="Mapa dojazdu do siedziby GAMEX, @CompanyAddress.Text"
                 loading="lazy"
                 allowfullscreen
                 referrerpolicy="no-referrer-when-downgrade">

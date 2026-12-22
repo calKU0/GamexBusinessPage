@@ -69,6 +69,11 @@
             color: var(--hivis-400);
         }
 
+.kontakt-route {
+    width: 100%;
+    justify-content: center;
+}
+
 .kontakt-meta {
     display: grid;
     gap: 0.35rem;
@@ -206,9 +211,10 @@
 
 .select-group {
     position: sticky;
+    /* Opaque, so the options do not show through while they scroll under it. */
     top: 0;
     padding: 0.5rem 0.85rem;
-    background: var(--steel-soft);
+    background: linear-gradient(var(--steel-soft), var(--steel-soft)) var(--asphalt-800);
     font-family: var(--font-display);
     font-size: 0.78rem;
     text-transform: uppercase;

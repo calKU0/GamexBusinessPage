@@ -51,43 +51,11 @@ public sealed class ServiceCategory
     public IReadOnlyList<ServiceItem> Services { get; }
 }
 
-public sealed class ServiceItem
+public sealed class ServiceItem : OfferItem
 {
-    /// <summary>Database key; 0 when the catalog is read from JSON or the item is new.</summary>
-    [JsonIgnore]
-    public int Id { get; set; }
-
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
-    [JsonPropertyName("description")]
-    public string? Description { get; set; }
-
-    [JsonPropertyName("images")]
-    public List<CatalogImage> Images { get; set; } = [];
-
-    [JsonPropertyName("highlight")]
-    public string? Highlight { get; set; }
-
-    /// <summary>Anchor id on the services page. Built with the same slugifier as
-    /// the machine URLs, so it copes with Polish characters and never produces
-    /// ids containing spaces.</summary>
     [JsonIgnore]
-    public string AnchorId => "usluga-" + MachineCatalog.BuildSlug(Name ?? string.Empty);
-
-    [JsonIgnore]
-    public string? CategoryKey { get; set; }
-
-    [JsonIgnore]
-    public string? CategoryDisplayName { get; set; }
-
-    [JsonIgnore]
-    public string? MainImagePath
-    {
-        get
-        {
-            return Images.FirstOrDefault(image => image.IsMain)?.Path
-                ?? Images.FirstOrDefault()?.Path;
-        }
-    }
+    public override string DisplayName => Name ?? string.Empty;
 }

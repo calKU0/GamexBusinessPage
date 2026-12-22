@@ -13,9 +13,7 @@
     var byId = function (id) { return document.getElementById(id); };
 
     var schedule = common.createSchedule({
-        openingHour: Number(root.dataset.openingHour),
-        closingHour: Number(root.dataset.closingHour),
-        closedDay: Number(root.dataset.closedDay),
+        hours: JSON.parse(root.dataset.hours),
         firstDay: new Date(root.dataset.firstDay + "T00:00:00"),
         lastDay: new Date(root.dataset.lastDay + "T00:00:00")
     });
@@ -93,6 +91,12 @@
                 var candidate = info.allDay
                     ? schedule.toPeriod(day, common.addDays(day, 1), true)
                     : { start: info.date, end: new Date(info.date.getTime() + 3600000) };
+                if (!schedule.isWithinHours(candidate)) {
+                    var hours = schedule.hoursOn(day);
+                    availability.className = "col-12 booking-availability is-taken";
+                    availability.textContent = "W tym dniu pracujemy od " + hours.opens + ":00 do " + hours.closes + ":00.";
+                    return;
+                }
                 if (schedule.isSelectable(candidate)) setPeriod(candidate);
             },
             datesSet: load
@@ -102,12 +106,26 @@
 
     /* -------------------------------------------------------------- period */
 
+    /* Leaves only the working hours of the chosen days, which differ on Saturday. */
+    var limitHours = function () {
+        var limit = function (select, date, isAllowed, fallback) {
+            var hours = date.value ? schedule.hoursOn(new Date(date.value + "T00:00:00")) : null;
+            Array.from(select.options).forEach(function (option) {
+                option.disabled = Boolean(hours) && !isAllowed(Number(option.value), hours);
+            });
+            if (hours && !isAllowed(Number(select.value), hours)) select.value = String(hours[fallback]);
+        };
+        limit(startHour, startDate, function (hour, hours) { return hour >= hours.opens && hour < hours.closes; }, "opens");
+        limit(endHour, endDate, function (hour, hours) { return hour > hours.opens && hour <= hours.closes; }, "closes");
+    };
+
     var setPeriod = function (value) {
         period = value;
         startDate.value = common.toDate(value.start);
         startHour.value = String(value.start.getHours());
         endDate.value = common.toDate(value.end);
         endHour.value = String(value.end.getHours());
+        limitHours();
         endDate.min = startDate.value;
         // Switching to the week or day view then opens on the chosen period.
         calendar.gotoDate(value.start);
@@ -150,6 +168,7 @@
                 endDate.min = startDate.value;
                 if (!endDate.value || endDate.value < startDate.value) endDate.value = startDate.value;
             }
+            limitHours();
             period = readPeriod();
             if (calendar && period && field === startDate) calendar.gotoDate(period.start);
             render();

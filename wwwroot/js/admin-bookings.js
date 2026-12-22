@@ -243,6 +243,11 @@
 
     var createCalendar = function () {
         var container = byId("bookings-calendar");
+        var workingHours = JSON.parse(container.dataset.hours);
+        // The office may book any day, so a closed one gets the widest hours.
+        var hoursOn = function (day) {
+            return workingHours[day.getDay()] || [Number(container.dataset.openingHour), Number(container.dataset.closingHour)];
+        };
 
         calendar = new FullCalendar.Calendar(container, {
             locale: "pl",
@@ -261,9 +266,10 @@
             eventDisplay: "block",
             selectable: true,
             select: function (info) {
+                var lastDay = common.addDays(info.end, -1);
                 openEditor(null, {
-                    start: info.allDay ? common.atHour(info.start, Number(container.dataset.openingHour)) : info.start,
-                    end: info.allDay ? common.atHour(common.addDays(info.end, -1), Number(container.dataset.closingHour)) : info.end
+                    start: info.allDay ? common.atHour(info.start, hoursOn(info.start)[0]) : info.start,
+                    end: info.allDay ? common.atHour(lastDay, hoursOn(lastDay)[1]) : info.end
                 });
             },
             eventClick: function (info) { openEditor(info.event.extendedProps.booking); },

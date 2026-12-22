@@ -1,23 +1,36 @@
-@page "/oferta/uslugi"
+@page "/oferta/uslugi/{category:offerCategory(services)?}"
 @model GamexBusinessPage.Pages.Services.RoadRenovationModel
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
 {
     ("Strona główna", Url.Page("/Index")),
     ("Oferta", Url.Page("/Offer/Offer")),
-    ("Usługi drogowe i ziemne", null)
-})
+    ("Usługi drogowe i ziemne", Model.Selected is null ? null : OfferUrls.Services),
+    (Model.Selected?.DisplayName ?? "", null)
+}.Where(item => item.Item1 != "").ToList())
 
 <div class="offer-subpage">
     <section class="page-hero" id="services-top">
         <div class="container">
             <p class="eyebrow">Roboty drogowe i ziemne</p>
-            <h1>Budowa i remonty <span>dróg, chodników i placów</span></h1>
-            <p class="lead">
-                Bierzemy zadanie od korytowania po warstwę ścieralną: podbudowa, masa bitumiczna,
-                kostka brukowa, krawężniki, odwodnienie. Pracujemy dla gmin, spółdzielni, deweloperów
-                i osób prywatnych – w Małopolsce, na Śląsku i w Świętokrzyskiem.
-            </p>
+            @if (Model.Selected is not null)
+            {
+                <h1>@Model.Selected.DisplayName <span>– Olkusz i okolice</span></h1>
+                <p class="lead">
+                    @(GamexBusinessPage.Models.Catalog.OfferItem.JoinNames(Model.Selected.Services.Select(service => service.DisplayName))).
+                    Własne maszyny, operatorzy i transport. Pracujemy dla gmin, firm i osób prywatnych
+                    w Małopolsce, na Śląsku i w Świętokrzyskiem.
+                </p>
+            }
+            else
+            {
+                <h1>Budowa i remonty <span>dróg, chodników i placów</span></h1>
+                <p class="lead">
+                    Bierzemy zadanie od korytowania po warstwę ścieralną: podbudowa, masa bitumiczna,
+                    kostka brukowa, krawężniki, odwodnienie. Pracujemy dla gmin, spółdzielni, deweloperów
+                    i osób prywatnych – w Małopolsce, na Śląsku i w Świętokrzyskiem.
+                </p>
+            }
 
             <div class="d-flex flex-wrap gap-3 mt-4">
                 <a asp-page="/Contact" asp-fragment="kontakt-formularz" class="btn-gamex btn-primary-gamex">
@@ -38,11 +51,11 @@
                 </aside>
 
                 <section class="col-lg-9" aria-label="Zakres usług">
-                    <div class="services-grid" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AllAnchorId">
+                    <div class="machine-grid" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AllAnchorId">
                         @foreach (var category in Model.FilteredCategories)
                         {
-                            <section class="services-category" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AnchorFor(category.Key)">
-                                <div class="services-category-header">
+                            <section class="machine-category" id="@GamexBusinessPage.Models.Catalog.CategoryFilterLinks.AnchorFor(category.Key)">
+                                <div class="machine-category-header">
                                     <h2>@category.DisplayName</h2>
                                 </div>
 
@@ -50,29 +63,7 @@
                                     @foreach (var service in category.Services)
                                     {
                                         <div class="col-md-6 col-xl-4">
-                                            <a class="service-card service-card-link" id="@service.AnchorId" asp-page="/Contact" asp-fragment="kontakt-formularz">
-                                                <div class="service-card-media">
-                                                    @if (!string.IsNullOrWhiteSpace(service.MainImagePath))
-                                                    {
-                                                        <img src="@Url.Content(service.MainImagePath)"
-                                                             alt="@service.Name – @service.CategoryDisplayName wykonywane przez GAMEX Olkusz"
-                                                             loading="lazy" decoding="async" />
-                                                    }
-                                                    else
-                                                    {
-                                                        <div class="machine-placeholder">Zdjęcie wkrótce</div>
-                                                    }
-                                                </div>
-                                                <div class="service-card-body">
-                                                    <p class="machine-card-category">@service.CategoryDisplayName</p>
-                                                    <h3>@service.Name</h3>
-                                                    <p>@service.Description</p>
-                                                    @if (!string.IsNullOrWhiteSpace(service.Highlight))
-                                                    {
-                                                        <span class="service-highlight">@service.Highlight</span>
-                                                    }
-                                                </div>
-                                            </a>
+                                            <partial name="/Pages/Offer/_OfferCard.cshtml" model="GamexBusinessPage.Models.Catalog.OfferCard.For(service, OfferUrls.Service(service))" />
                                         </div>
                                     }
                                 </div>

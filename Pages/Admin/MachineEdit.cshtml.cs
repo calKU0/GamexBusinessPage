@@ -139,11 +139,9 @@ public class MachineEditModel : PageModel
                 data[categoryKey] = targetItems;
             }
 
-            // The name makes the page address, which has to be unique in the whole catalog.
-            var sameName = data.FirstOrDefault(pair => pair.Value.Any(item => string.Equals(item.Slug, newSlug, StringComparison.OrdinalIgnoreCase)));
-            if (sameName.Value is not null)
+            if (AdminCatalogService.DescribeAddressConflict(data, categoryKey, newSlug, item => item.Slug) is { } conflict)
             {
-                ModelState.AddModelError(string.Empty, $"Maszyna o tej nazwie już istnieje w kategorii „{sameName.Key}”.");
+                ModelState.AddModelError(string.Empty, conflict);
                 EnsureLists();
                 LoadExistingImages();
                 return Page();

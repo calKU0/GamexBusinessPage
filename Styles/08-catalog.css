@@ -1,17 +1,17 @@
 /* ==========================================================================
    08 · CATALOG
    Machine, service and transport cards, category panel, machine detail card.
-   All three card types share the same structure, so one rule covers them.
+   All three listings use the same card, _OfferCard.cshtml.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
    8.1 · Catalog card
    -------------------------------------------------------------------------- */
 
-.machine-card,
-.service-card,
-.transport-card {
+.machine-card {
     position: relative;
+    color: inherit;
+    text-decoration: none;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -20,9 +20,7 @@
 }
 
     /* Hi-vis bar sliding in on hover */
-    .machine-card::before,
-    .service-card::before,
-    .transport-card::before {
+    .machine-card::before {
         content: "";
         position: absolute;
         top: 0;
@@ -36,16 +34,12 @@
         transition: transform 0.45s var(--ease);
     }
 
-    .machine-card:hover::before,
-    .service-card:hover::before,
-    .transport-card:hover::before {
+    .machine-card:hover::before {
         transform: scaleX(1);
     }
 
 /* --- Photo frame --- */
-.machine-card-media,
-.service-card-media,
-.transport-card-media {
+.machine-card-media {
     position: relative;
     flex: 0 0 auto;
     aspect-ratio: 4 / 3;
@@ -58,25 +52,19 @@
     border-bottom: 1px solid var(--line-soft);
 }
 
-    .machine-card-media img,
-    .service-card-media img,
-    .transport-card-media img {
+    .machine-card-media img {
         width: 100%;
         height: 100%;
         object-fit: cover;
         transition: transform var(--dur-slow) var(--ease);
     }
 
-.machine-card:hover .machine-card-media img,
-.service-card:hover .service-card-media img,
-.transport-card:hover .transport-card-media img {
+.machine-card:hover .machine-card-media img {
     transform: scale(1.07);
 }
 
 /* --- Card body --- */
-.machine-card-body,
-.service-card-body,
-.transport-card-body {
+.machine-card-body {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
@@ -87,19 +75,9 @@
     /* The gap does the spacing. The browser's default top margin on p and h3
        would add to it, doubling every space in the card. */
     .machine-card-body p,
-    .machine-card-body h3,
-    .service-card-body p,
-    .service-card-body h3,
-    .transport-card-body p,
-    .transport-card-body h3 {
+    .machine-card-body h3 {
         margin: 0;
     }
-
-.machine-card-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-}
 
 .machine-card-category {
     margin-bottom: 0;
@@ -111,48 +89,41 @@
     color: var(--steel-400);
 }
 
-.machine-card-title,
-.service-card-body h3,
-.transport-card-body h3 {
+.machine-card-body h3 {
     margin-bottom: 0;
     font-size: clamp(1.35rem, 1.5vw, 1.6rem);
     line-height: 1.12;
     text-transform: uppercase;
 }
 
-.service-card-body p,
-.transport-card-body p {
-    margin-bottom: 0;
+/* Three lines, so that a long description does not stretch the whole row. */
+.machine-card-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
     color: var(--concrete-300);
     font-size: 0.97rem;
     line-height: 1.65;
 }
 
-.machine-card-actions {
-    display: flex;
-    flex-wrap: wrap;
+.machine-card-highlight {
+    align-self: flex-start;
+}
+
+/* Pushed to the bottom, so that it lines up across a row of cards. */
+.machine-card-more {
+    display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.45rem;
     margin-top: auto;
     padding-top: 0.4rem;
+    font-weight: 600;
+    color: var(--hivis-500);
 }
 
-.service-card-link {
-    text-decoration: none;
-    color: inherit;
-}
-
-    .service-card-link:hover {
-        color: inherit;
-    }
-
-.service-highlight,
-.transport-highlight {
-    align-self: flex-start;
-    margin-top: auto;
-}
-
-.transport-limit {
+.machine-card-fact {
     font-family: var(--font-display);
     font-size: 1rem;
     font-weight: 600;
@@ -184,31 +155,23 @@
    8.2 · Category headings in listings
    -------------------------------------------------------------------------- */
 
-.services-grid,
-.transport-grid,
 .machine-grid {
     display: grid;
     gap: clamp(2.5rem, 5vw, 3.75rem);
 }
 
-.services-category-header,
-.transport-category-header,
 .machine-category-header {
     margin-bottom: 1.75rem;
     padding-bottom: 0.85rem;
     border-bottom: 1px solid var(--line-soft);
 }
 
-    .services-category-header h2,
-    .transport-category-header h2,
     .machine-category-header h2 {
         margin-bottom: 0.35rem;
         font-size: clamp(1.5rem, 2.6vw, 2rem);
         text-transform: uppercase;
     }
 
-    .services-category-header p,
-    .transport-category-header p,
     .machine-category-header p {
         margin-bottom: 0;
         color: var(--concrete-500);
@@ -365,7 +328,7 @@
 @media (min-width: 992px) {
     .machine-layout {
         grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-        gap: 1.75rem;
+        gap: 1.25rem 1.75rem;
     }
 
     /* Whatever the content, both columns end on the same line. */
@@ -387,6 +350,7 @@
     }
 
     .machine-details-header .machine-card-category {
+        display: block;
         margin-bottom: 0.4rem;
     }
 
@@ -447,6 +411,99 @@
 .machine-detail-card .machine-equipment-list {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     column-gap: 1.5rem;
+}
+
+/* The text of a service or transport page, in pairs across both columns. An odd
+   last section takes the whole row, so there is no gap next to it. */
+.offer-text {
+    display: grid;
+    gap: 1.25rem;
+    grid-column: 1 / -1;
+}
+
+/* In one column the text comes first and the links to other pages last. */
+@media (max-width: 991.98px) {
+    .machine-layout:has(.offer-text) .machine-layout-aside {
+        display: contents;
+    }
+
+    .machine-layout .offer-others {
+        order: 1;
+    }
+}
+
+@media (min-width: 992px) {
+    .offer-text {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+        .offer-text > * {
+            grid-column: span 6;
+        }
+
+        .offer-text > .offer-text-wide {
+            grid-column: span 7;
+        }
+
+        .offer-text > .offer-text-narrow {
+            grid-column: span 5;
+        }
+
+        .offer-text > .offer-text-full {
+            grid-column: 1 / -1;
+        }
+
+    /* The photo takes up whatever the left column is short of the right one. */
+    .machine-layout-main:has(.offer-photos) > .offer-photos {
+        flex-grow: 1;
+    }
+
+    .machine-layout-main:has(.offer-photos) > :last-child {
+        flex-grow: 0;
+    }
+}
+
+/* Service and transport pages: lists in the text and links to the other pages. */
+.machine-about .tick-list {
+    margin-bottom: 1rem;
+}
+
+    .machine-about .tick-list:last-child {
+        margin-bottom: 0;
+    }
+
+.offer-others .machine-card-category {
+    margin-block: 1.4rem 0.7rem;
+}
+
+    .offer-others h2 + .machine-card-category {
+        margin-top: 0;
+    }
+
+.offer-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0.75rem;
+}
+
+    .offer-photos img {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+    }
+
+    .offer-photos img:first-child {
+        grid-column: 1 / -1;
+        aspect-ratio: 16 / 9;
+    }
+
+.photo-credit {
+    margin: 0.5rem 0 0;
+    color: var(--concrete-300);
+    font-size: 0.8125rem;
 }
 
 /* This card is often the one stretched to the end of the column. */
@@ -636,28 +693,39 @@
    subtle so it reads as the list settling rather than as a spinner.
    -------------------------------------------------------------------------- */
 
-.machine-grid,
-.services-grid,
-.transport-grid {
+.machine-grid {
     transition: opacity var(--dur-fast) var(--ease);
 }
 
-body.is-catalog-loading .machine-grid,
-body.is-catalog-loading .services-grid,
-body.is-catalog-loading .transport-grid {
+body.is-catalog-loading .machine-grid {
     opacity: 0.55;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .machine-grid,
-    .services-grid,
-    .transport-grid {
+    .machine-grid {
         transition: none;
     }
 
-    body.is-catalog-loading .machine-grid,
-    body.is-catalog-loading .services-grid,
-    body.is-catalog-loading .transport-grid {
+    body.is-catalog-loading .machine-grid {
         opacity: 1;
     }
+}
+
+/* --------------------------------------------------------------------------
+   8.7 · Related machines, below the form on a machine's page
+   -------------------------------------------------------------------------- */
+
+.machine-related {
+    margin-top: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+    .machine-related h2 {
+        margin-bottom: 1.5rem;
+        font-size: clamp(1.5rem, 2.6vw, 2rem);
+        text-transform: uppercase;
+    }
+
+.machine-related-offer {
+    margin: 1.75rem 0 0;
+    color: var(--concrete-300);
 }
