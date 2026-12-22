@@ -1,5 +1,5 @@
 using GamexBusinessPage.Models.Contact;
-using Microsoft.AspNetCore.DataProtection;
+using GamexBusinessPage.Services.Security;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
@@ -14,26 +14,25 @@ public interface IContactFormProtectionService
 
 public sealed class ContactFormProtectionService : IContactFormProtectionService
 {
-    private const string ProtectorPurpose = "GamexBusinessPage.ContactForm.Token";
+    private const string FormName = "GamexBusinessPage.ContactForm.Token";
 
-    private readonly IDataProtector _protector;
+    private readonly FormTimestamp _formTimestamp;
     private readonly IMemoryCache _cache;
     private readonly ContactFormProtectionSettings _settings;
 
     public ContactFormProtectionService(
-        IDataProtectionProvider dataProtectionProvider,
+        FormTimestamp formTimestamp,
         IMemoryCache cache,
         IOptions<ContactFormProtectionSettings> options)
     {
-        _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
+        _formTimestamp = formTimestamp;
         _cache = cache;
         _settings = options.Value;
     }
 
     public string GenerateFormToken()
     {
-        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
-        return _protector.Protect(timestamp);
+        return _formTimestamp.Create(FormName);
     }
 
     public bool IsSubmissionAllowed(HttpContext httpContext, ContactFormInputModel inputModel, out string errorMessage)
@@ -45,14 +44,13 @@ public sealed class ContactFormProtectionService : IContactFormProtectionService
             return true;
         }
 
-        if (!TryReadTokenTimestamp(inputModel.FormToken, out var renderedAt))
+        if (_formTimestamp.Age(FormName, inputModel.FormToken) is not { } formAge)
         {
             errorMessage = "Nie udało się zweryfikować formularza. Odśwież stronę i spróbuj ponownie.";
             return false;
         }
 
         var now = DateTimeOffset.UtcNow;
-        var formAge = now - renderedAt;
 
         if (formAge < TimeSpan.FromSeconds(Math.Max(_settings.MinimumSecondsBeforeSubmit, 0)))
         {
@@ -66,7 +64,7 @@ public sealed class ContactFormProtectionService : IContactFormProtectionService
             return false;
         }
 
-        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var ip = ClientAddress.LimitKey(httpContext.Connection.RemoteIpAddress);
         if (!TryConsumeRequest($"contact:ip:{ip}", _settings.MaxRequestsPerIpPerWindow, TimeSpan.FromMinutes(_settings.IpWindowMinutes), now, out var retryAfter))
         {
             errorMessage = $"Przekroczono limit prób. Spróbuj ponownie za około {Math.Max((int)Math.Ceiling(retryAfter.TotalMinutes), 1)} minut.";
@@ -93,32 +91,6 @@ public sealed class ContactFormProtectionService : IContactFormProtectionService
         }
 
         return true;
-    }
-
-    private bool TryReadTokenTimestamp(string? token, out DateTimeOffset renderedAt)
-    {
-        renderedAt = default;
-
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return false;
-        }
-
-        try
-        {
-            var unprotected = _protector.Unprotect(token);
-            if (!long.TryParse(unprotected, out var unixSeconds))
-            {
-                return false;
-            }
-
-            renderedAt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     private bool TryConsumeRequest(string key, int permitLimit, TimeSpan window, DateTimeOffset now, out TimeSpan retryAfter)

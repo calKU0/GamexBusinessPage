@@ -1,6 +1,7 @@
 using GamexBusinessPage.Models.Catalog;
 using GamexBusinessPage.Services.Booking;
 using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Security;
 using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -13,9 +14,11 @@ public sealed class IndexModel : PageModel
 {
     private readonly CatalogCache _catalogCache;
     private readonly PolishClock _clock;
+    private readonly FormTimestamp _formTimestamp;
 
-    public IndexModel(CatalogCache catalogCache, PolishClock clock)
+    public IndexModel(CatalogCache catalogCache, PolishClock clock, FormTimestamp formTimestamp)
     {
+        _formTimestamp = formTimestamp;
         _catalogCache = catalogCache;
         _clock = clock;
     }
@@ -32,6 +35,8 @@ public sealed class IndexModel : PageModel
 
     public string LastDay { get; private set; } = string.Empty;
 
+    public string FormToken { get; private set; } = string.Empty;
+
     public void OnGet()
     {
         var catalog = _catalogCache.GetMachineCatalog();
@@ -42,6 +47,8 @@ public sealed class IndexModel : PageModel
         SelectedMachineId = string.IsNullOrWhiteSpace(MachineSlug) ? null : catalog.FindBySlug(MachineSlug)?.Id;
         FirstDay = BookingRules.FirstDay(_clock.Now).ToString("yyyy-MM-dd");
         LastDay = BookingRules.LastDay(_clock.Now).ToString("yyyy-MM-dd");
+
+        FormToken = _formTimestamp.Create(BookingEndpoints.FormName);
 
         ViewData["Title"] = "Rezerwacja maszyn budowlanych online | GAMEX Olkusz";
         ViewData["Description"] = "Sprawdź w kalendarzu wolne terminy koparek, walców i innych maszyn budowlanych i zarezerwuj sprzęt online. GAMEX Olkusz, wynajem z operatorem.";

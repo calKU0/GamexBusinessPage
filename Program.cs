@@ -5,6 +5,7 @@ using GamexBusinessPage.Services;
 using GamexBusinessPage.Services.Booking;
 using GamexBusinessPage.Services.Catalog;
 using GamexBusinessPage.Services.Contact;
+using GamexBusinessPage.Services.Security;
 using GamexBusinessPage.Services.Seo;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -68,7 +69,7 @@ builder.Services.AddRateLimiter(options =>
     {
         var settings = context.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<BookingSettings>>().Value;
         return RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            ClientAddress.LimitKey(context.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = settings.MaxRequestsPerIp,
@@ -85,6 +86,8 @@ builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"
 builder.Services.Configure<ContactFormSettings>(builder.Configuration.GetSection("ContactForm"));
 builder.Services.Configure<ContactFormProtectionSettings>(builder.Configuration.GetSection("ContactFormProtection"));
 builder.Services.AddDataProtection();
+builder.Services.AddSingleton<FormTimestamp>();
+builder.Services.AddSingleton<LoginLimiter>();
 builder.Services.AddScoped<IContactFormProtectionService, ContactFormProtectionService>();
 builder.Services.AddScoped<IContactEmailService, ContactEmailService>();
 builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
@@ -121,6 +124,7 @@ if (bookingFeature.IsEnabled)
 }
 
 // Configure the HTTP request pipeline.
+app.UseSecurityHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");

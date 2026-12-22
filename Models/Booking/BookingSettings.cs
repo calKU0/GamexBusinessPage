@@ -22,6 +22,12 @@ public sealed class BookingSettings
 
     public int IpWindowMinutes { get; set; } = 15;
 
+    /// <summary>A form sent sooner after opening than this was filled in by a script.</summary>
+    public int MinimumFormSeconds { get; set; } = 3;
+
+    /// <summary>How long an opened form can be sent before it has to be confirmed again.</summary>
+    public int FormMaxAgeHours { get; set; } = 12;
+
     /// <summary>
     /// Unanswered bookings one e-mail address may hold. A pending booking blocks the
     /// machine, so without a limit one person could block the whole fleet.

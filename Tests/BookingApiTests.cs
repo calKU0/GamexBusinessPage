@@ -18,11 +18,12 @@ public sealed class BookingApiTests : IAsyncLifetime
 
     private readonly GamexSite _site = new();
     private HttpClient _client = null!;
+    private string _formToken = null!;
 
-    public Task InitializeAsync()
+    public async Task InitializeAsync()
     {
         _client = _site.CreateClient();
-        return Task.CompletedTask;
+        _formToken = await GamexSite.OpenBookingFormAsync(_client);
     }
 
     public async Task DisposeAsync() => await _site.DisposeAsync();
@@ -66,7 +67,7 @@ public sealed class BookingApiTests : IAsyncLifetime
     [Fact]
     public async Task Invalid_booking_reports_every_field()
     {
-        var response = await _client.PostAsJsonAsync("/api/bookings", new { email = "no-at-sign", phone = "12" });
+        var response = await _client.PostAsJsonAsync("/api/bookings", new { email = "no-at-sign", phone = "12", formToken = _formToken });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var errors = (await response.Content.ReadFromJsonAsync<JsonObject>())!["errors"]!.AsObject();
@@ -233,7 +234,8 @@ public sealed class BookingApiTests : IAsyncLifetime
             lastName,
             email = "jan@example.com",
             phone = "600 100 200",
-            siteAddress = "Olkusz, ul. Testowa 1"
+            siteAddress = "Olkusz, ul. Testowa 1",
+            formToken = _formToken
         });
     }
 

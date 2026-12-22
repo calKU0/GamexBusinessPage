@@ -63,6 +63,15 @@ The application presents:
 - E-mails go through the `OutboxEmails` table and a background worker, so a mail
   server outage only delays them. Reminders go out 24 h before the start.
 
+### Protection against abuse
+
+- Booking form: hidden trap field, signed opening time (sent within 3 s means a script),
+  limits per address and per e-mail. Contact form: the same signed time, limits and a cooldown.
+- Admin login: 10 attempts per 15 minutes from one address, then status 429.
+- An IPv6 visitor is counted by the /64 network, not by the single address.
+- Every response forbids framing by other sites and content sniffing (`Services/Security/SecurityHeaders.cs`).
+- The limits are kept in memory, so an application restart clears them.
+
 ## Database
 
 SQL Server is **optional**. Without `ConnectionStrings:Gamex` the site serves the JSON
@@ -212,6 +221,7 @@ Notes:
   - `Catalog/` - machines, services, transport and manufacturers: storage, cache and admin edits,
   - `Booking/` - booking rules, REST API and mail,
   - `Contact/` - contact form, spam protection and SMTP settings,
+  - `Security/` - login limit, form timing, visitor address and response headers,
   - `Seo/` - structured data, public addresses and the Markdown version of the site.
 - `Database/` - EF Core context, tables and migrations.
 - `Data/` - editable offer catalogs in JSON format.
@@ -224,7 +234,7 @@ application expects these sections:
 
 | Section | Purpose |
 |---|---|
-| `Admin` | admin panel credentials |
+| `Admin` | admin panel password (`Password`) and optional `MaxLoginAttempts` |
 | `Smtp` | outgoing mail server settings |
 | `ContactForm` | recipient address and sender details |
 | `ContactFormProtection` | rate limits, cooldowns and token lifetime |

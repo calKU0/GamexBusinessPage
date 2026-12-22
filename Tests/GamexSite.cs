@@ -53,6 +53,7 @@ public class GamexSite : WebApplicationFactory<Program>
         builder.UseSetting("Booking:MailPickupDirectory", MailDirectory);
         builder.UseSetting("Booking:MaxRequestsPerIp", "10000");
         builder.UseSetting("Booking:MaxPendingPerEmail", "10000");
+        builder.UseSetting("Booking:MinimumFormSeconds", "0");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
@@ -79,20 +80,31 @@ public class GamexSite : WebApplicationFactory<Program>
         return waiting.Select(email => $"{email.ToAddress}: {email.Subject}").ToList();
     }
 
+    /// <summary>The token the booking page puts into its form.</summary>
+    public static async Task<string> OpenBookingFormAsync(HttpClient client)
+    {
+        return Find(await client.GetStringAsync("/rezerwacje"), "name=\"formToken\" value=\"([^\"]+)\"");
+    }
+
     /// <summary>A client signed in to the panel, ready to send changes.</summary>
     public async Task<HttpClient> SignInAsync()
     {
         var client = CreateClient();
-        var login = await client.GetStringAsync("/admin/login");
-        await client.PostAsync("/admin/login", new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["Password"] = AdminPassword,
-            ["__RequestVerificationToken"] = Find(login, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")
-        }));
+        await LogInAsync(client, AdminPassword);
 
         var panel = await client.GetStringAsync("/admin/bookings");
         client.DefaultRequestHeaders.Add("RequestVerificationToken", Find(panel, "data-token=\"([^\"]+)\""));
         return client;
+    }
+
+    public static async Task<HttpResponseMessage> LogInAsync(HttpClient client, string password)
+    {
+        var login = await client.GetStringAsync("/admin/login");
+        return await client.PostAsync("/admin/login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Password"] = password,
+            ["__RequestVerificationToken"] = Find(login, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")
+        }));
     }
 
     public override async ValueTask DisposeAsync()

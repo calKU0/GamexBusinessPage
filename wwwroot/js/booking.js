@@ -243,6 +243,7 @@
             period = null;
             load();
         } catch (error) {
+            if (error.formToken) byId("booking-form-token").value = error.formToken;
             var allPlaced = common.showErrors(form, error.errors || {});
             if (error.status !== 400 || !allPlaced || Object.keys(error.errors).length === 0) {
                 showProblem((error.errors && error.errors.machineId) || error.message);

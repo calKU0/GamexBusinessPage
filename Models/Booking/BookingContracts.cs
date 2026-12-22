@@ -45,6 +45,9 @@ public sealed class CreateBookingRequest : BookingDetails
 {
     /// <summary>Trap for bots: hidden on the page, so only a script fills it in.</summary>
     public string? Website { get; set; }
+
+    /// <summary>Signed note of when the form was opened; see FormTimestamp.</summary>
+    public string? FormToken { get; set; }
 }
 
 /// <summary>Body of POST and PUT /api/admin/bookings.</summary>

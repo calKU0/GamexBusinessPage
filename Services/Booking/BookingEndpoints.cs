@@ -1,8 +1,10 @@
 using GamexBusinessPage.Models.Booking;
 using GamexBusinessPage.Services.Catalog;
+using GamexBusinessPage.Services.Security;
 using GamexBusinessPage.Services.Seo;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using System.Text;
 
 namespace GamexBusinessPage.Services.Booking;
@@ -13,6 +15,9 @@ namespace GamexBusinessPage.Services.Booking;
 public static class BookingEndpoints
 {
     public const string RateLimitPolicy = "booking";
+
+    /// <summary>Name the booking form signs its opening time under.</summary>
+    public const string FormName = "GamexBusinessPage.BookingForm";
 
     private const int MaxBodyBytes = 16 * 1024;
 
@@ -85,12 +90,30 @@ public static class BookingEndpoints
     private static async Task<IResult> CreateAsync(
         CreateBookingRequest request,
         BookingService bookings,
+        FormTimestamp formTimestamp,
+        IOptions<BookingSettings> settings,
         ILogger<BookingService> logger)
     {
         if (!string.IsNullOrWhiteSpace(request.Website))
         {
             logger.LogWarning("Booking form honeypot field was filled. Request refused.");
             return Results.Problem("Nie udało się wysłać rezerwacji. Zadzwoń: 601 450 146.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var formAge = formTimestamp.Age(FormName, request.FormToken);
+        if (formAge < TimeSpan.FromSeconds(settings.Value.MinimumFormSeconds))
+        {
+            return Results.Problem("Formularz został wysłany za szybko. Odczekaj chwilę i kliknij jeszcze raz.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (formAge is null || formAge > TimeSpan.FromHours(settings.Value.FormMaxAgeHours))
+        {
+            // The tab was open for very long, or the server restarted with new keys.
+            // A fresh token lets the visitor send again without retyping the form.
+            return Results.Problem(
+                "Formularz był długo otwarty. Sprawdź termin i kliknij „Zarezerwuj” jeszcze raz.",
+                statusCode: StatusCodes.Status400BadRequest,
+                extensions: new Dictionary<string, object?> { ["formToken"] = formTimestamp.Create(FormName) });
         }
 
         var result = await bookings.CreateAsync(request);

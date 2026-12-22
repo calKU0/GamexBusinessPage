@@ -38,7 +38,8 @@ window.GamexBooking = (function () {
         429: "Za dużo prób w krótkim czasie. Odczekaj kwadrans albo zadzwoń: 601 450 146."
     };
 
-    /* Resolves with the parsed body, rejects with { status, message, errors }. */
+    /* Resolves with the parsed body, rejects with
+       { status, message, errors, formToken }. */
     var request = async function (url, options) {
         var response;
         try {
@@ -58,7 +59,8 @@ window.GamexBooking = (function () {
         throw {
             status: response.status,
             message: (body && body.detail) || defaultMessages[response.status] || "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
-            errors: errors
+            errors: errors,
+            formToken: body && body.formToken
         };
     };
 
