@@ -3,7 +3,10 @@ namespace GamexBusinessPage.Services.Booking;
 /// <summary>Current time in Poland, whatever time zone the server is set to.</summary>
 public sealed class PolishClock
 {
-    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
+    // Older Windows servers do not know the IANA name, only the Windows one.
+    private static readonly TimeZoneInfo Zone = TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Warsaw", out var zone)
+        ? zone
+        : TimeZoneInfo.FindSystemTimeZoneById("Central European Standard Time");
 
     private readonly TimeProvider _timeProvider;
 
