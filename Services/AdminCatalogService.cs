@@ -1,71 +1,81 @@
 using GamexBusinessPage.Models;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Services;
 
 public sealed class AdminCatalogService
 {
-    private readonly IWebHostEnvironment _environment;
+    private readonly ICatalogStore _store;
+    private readonly JsonCatalogStore _jsonStore;
     private readonly CatalogCache _catalogCache;
-    private readonly JsonSerializerOptions _serializerOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
+    private readonly ILogger<AdminCatalogService> _logger;
 
-    public AdminCatalogService(IWebHostEnvironment environment, CatalogCache catalogCache)
+    public AdminCatalogService(
+        ICatalogStore store,
+        JsonCatalogStore jsonStore,
+        CatalogCache catalogCache,
+        ILogger<AdminCatalogService> logger)
     {
-        _environment = environment;
+        _store = store;
+        _jsonStore = jsonStore;
         _catalogCache = catalogCache;
+        _logger = logger;
     }
 
-    public Dictionary<string, List<MachineItem>> LoadMachineData()
-    {
-        return LoadData<MachineItem>(GetDataPath("machines.json"));
-    }
+    public Dictionary<string, List<MachineItem>> LoadMachineData() => _store.LoadMachines();
 
-    public Dictionary<string, List<ServiceItem>> LoadServiceData()
-    {
-        return LoadData<ServiceItem>(GetDataPath("services.json"));
-    }
+    public Dictionary<string, List<ServiceItem>> LoadServiceData() => _store.LoadServices();
 
-    public Dictionary<string, List<TransportItem>> LoadTransportData()
-    {
-        return LoadData<TransportItem>(GetDataPath("transport.json"));
-    }
+    public Dictionary<string, List<TransportItem>> LoadTransportData() => _store.LoadTransport();
 
     /// <summary>The home page manufacturer strip, in display order.</summary>
-    public List<Manufacturer> LoadManufacturers()
-    {
-        return ManufacturerList.Load(_environment.ContentRootPath);
-    }
+    public List<Manufacturer> LoadManufacturers() => _store.LoadManufacturers();
 
     public void SaveMachineData(Dictionary<string, List<MachineItem>> data)
     {
-        SaveData(GetDataPath("machines.json"), data);
+        Save(store => store.SaveMachines(data));
         _catalogCache.ClearMachineCatalog();
     }
 
     public void SaveServiceData(Dictionary<string, List<ServiceItem>> data)
     {
-        SaveData(GetDataPath("services.json"), data);
+        Save(store => store.SaveServices(data));
         _catalogCache.ClearServiceCatalog();
     }
 
     public void SaveTransportData(Dictionary<string, List<TransportItem>> data)
     {
-        SaveData(GetDataPath("transport.json"), data);
+        Save(store => store.SaveTransport(data));
         _catalogCache.ClearTransportCatalog();
     }
 
     public void SaveManufacturers(List<Manufacturer> manufacturers)
     {
-        SaveData(GetDataPath(ManufacturerList.FileName), manufacturers);
+        Save(store => store.SaveManufacturers(manufacturers));
         _catalogCache.ClearManufacturers();
+    }
+
+    /// <summary>
+    /// Saves to the current store and, when that is the database, refreshes the
+    /// JSON copy the public pages fall back to while the database is unreachable.
+    /// </summary>
+    private void Save(Action<ICatalogStore> save)
+    {
+        save(_store);
+
+        if (ReferenceEquals(_store, _jsonStore))
+        {
+            return;
+        }
+
+        try
+        {
+            save(_jsonStore);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The change itself is safe in the database.
+            _logger.LogWarning(ex, "The catalog was saved, but its JSON copy in Data/ could not be updated.");
+        }
     }
 
     public bool ReorderMachines(IReadOnlyList<CategoryOrder> order, out string? error)
@@ -106,7 +116,7 @@ public sealed class AdminCatalogService
 
     /// <summary>
     /// Rebuilds a catalog in the requested order. Returns null, with a reason,
-    /// when the request does not describe exactly the data on disk.
+    /// when the request does not describe exactly the data stored.
     /// </summary>
     /// <remarks>
     /// The public pages list categories and items in file order, so this is the
@@ -162,36 +172,6 @@ public sealed class AdminCatalogService
         return result;
     }
 
-    private string GetDataPath(string fileName)
-    {
-        return Path.Combine(_environment.ContentRootPath, "Data", fileName);
-    }
-
-    private Dictionary<string, List<TItem>> LoadData<TItem>(string path)
-    {
-        if (!File.Exists(path))
-        {
-            return new Dictionary<string, List<TItem>>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        var json = File.ReadAllText(path);
-        var data = JsonSerializer.Deserialize<Dictionary<string, List<TItem>>>(json, _serializerOptions)
-            ?? new Dictionary<string, List<TItem>>();
-
-        return new Dictionary<string, List<TItem>>(data, StringComparer.OrdinalIgnoreCase);
-    }
-
-    private void SaveData<TData>(string path, TData data)
-    {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrWhiteSpace(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        var json = JsonSerializer.Serialize(data, _serializerOptions);
-        File.WriteAllText(path, json);
-    }
 }
 
 /// <summary>

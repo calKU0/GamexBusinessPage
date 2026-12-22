@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Models;
@@ -13,18 +12,9 @@ public sealed class ServiceCatalog
 
     public IReadOnlyList<ServiceCategory> Categories { get; }
 
-    public static ServiceCatalog Load(string contentRootPath)
+    /// <summary>Builds the catalog from its categories, given in display order.</summary>
+    public static ServiceCatalog Create(IReadOnlyDictionary<string, List<ServiceItem>> data)
     {
-        var jsonPath = Path.Combine(contentRootPath, "Data", "services.json");
-        var json = File.ReadAllText(jsonPath);
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
-        var data = JsonSerializer.Deserialize<Dictionary<string, List<ServiceItem>>>(json, options)
-            ?? new Dictionary<string, List<ServiceItem>>();
-
         var categories = new List<ServiceCategory>();
 
         foreach (var (categoryKey, items) in data)
@@ -63,6 +53,10 @@ public sealed class ServiceCategory
 
 public sealed class ServiceItem
 {
+    /// <summary>Database key; 0 when the catalog is read from JSON or the item is new.</summary>
+    [JsonIgnore]
+    public int Id { get; set; }
+
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 

@@ -1,0 +1,40 @@
+namespace GamexBusinessPage.Booking;
+
+/// <summary>Current time in Poland, whatever time zone the server is set to.</summary>
+public sealed class PolishClock
+{
+    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
+
+    private readonly TimeProvider _timeProvider;
+
+    public PolishClock(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider;
+    }
+
+    /// <summary>To the second, which is all the database keeps.</summary>
+    public DateTime Now
+    {
+        get
+        {
+            var now = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), Zone).DateTime;
+            return new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
+        }
+    }
+
+    public static DateTime ToUtc(DateTime polishTime)
+    {
+        return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(polishTime, DateTimeKind.Unspecified), Zone);
+    }
+
+    /// <summary>
+    /// Clients send wall-clock time without an offset. A value that does carry one is
+    /// converted, so "08:00Z" is not silently taken for eight in the morning in Poland.
+    /// </summary>
+    public static DateTime Normalize(DateTime value)
+    {
+        return value.Kind == DateTimeKind.Unspecified
+            ? value
+            : DateTime.SpecifyKind(TimeZoneInfo.ConvertTime(value, Zone), DateTimeKind.Unspecified);
+    }
+}

@@ -241,3 +241,6 @@ _Pvt_Extensions
 appsettings.json
 appsettings.Development.json
 .claude
+
+# Booking e-mails written to disk by local runs (Booking:MailPickupDirectory)
+App_Data/

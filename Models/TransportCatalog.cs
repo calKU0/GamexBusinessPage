@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Models;
@@ -13,18 +12,9 @@ public sealed class TransportCatalog
 
     public IReadOnlyList<TransportCategory> Categories { get; }
 
-    public static TransportCatalog Load(string contentRootPath)
+    /// <summary>Builds the catalog from its categories, given in display order.</summary>
+    public static TransportCatalog Create(IReadOnlyDictionary<string, List<TransportItem>> data)
     {
-        var jsonPath = Path.Combine(contentRootPath, "Data", "transport.json");
-        var json = File.ReadAllText(jsonPath);
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
-        var data = JsonSerializer.Deserialize<Dictionary<string, List<TransportItem>>>(json, options)
-            ?? new Dictionary<string, List<TransportItem>>();
-
         var categories = new List<TransportCategory>();
 
         foreach (var (categoryKey, items) in data)
@@ -63,6 +53,10 @@ public sealed class TransportCategory
 
 public sealed class TransportItem
 {
+    /// <summary>Database key; 0 when the catalog is read from JSON or the item is new.</summary>
+    [JsonIgnore]
+    public int Id { get; set; }
+
     [JsonPropertyName("vehicle")]
     public string? Vehicle { get; set; }
 

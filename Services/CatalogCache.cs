@@ -2,6 +2,7 @@ using GamexBusinessPage.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Caching.Memory;
+using System.Data.Common;
 
 namespace GamexBusinessPage.Services;
 
@@ -19,13 +20,26 @@ public sealed class CatalogCache
     private const string TransportCatalogCacheKey = "TransportCatalog";
     private const string ManufacturersCacheKey = "Manufacturers";
     private static readonly TimeSpan CacheSlidingExpiration = TimeSpan.FromHours(1);
+    private static readonly TimeSpan FallbackLifetime = TimeSpan.FromMinutes(2);
 
     private readonly IWebHostEnvironment _environment;
     private readonly IMemoryCache _cache;
     private readonly IOutputCacheStore _outputCache;
+    private readonly ICatalogStore _store;
+    private readonly JsonCatalogStore _jsonStore;
+    private readonly ILogger<CatalogCache> _logger;
 
-    public CatalogCache(IWebHostEnvironment environment, IMemoryCache cache, IOutputCacheStore outputCache)
+    public CatalogCache(
+        IWebHostEnvironment environment,
+        IMemoryCache cache,
+        IOutputCacheStore outputCache,
+        ICatalogStore store,
+        JsonCatalogStore jsonStore,
+        ILogger<CatalogCache> logger)
     {
+        _store = store;
+        _jsonStore = jsonStore;
+        _logger = logger;
         _environment = environment;
         _cache = cache;
         _outputCache = outputCache;
@@ -33,22 +47,22 @@ public sealed class CatalogCache
 
     public MachineCatalog GetMachineCatalog()
     {
-        return GetOrCreate(MachineCatalogCacheKey, "Data/machines.json", () => MachineCatalog.Load(_environment.ContentRootPath));
+        return GetOrCreate(MachineCatalogCacheKey, "Data/machines.json", store => MachineCatalog.Create(store.LoadMachines()));
     }
 
     public ServiceCatalog GetServiceCatalog()
     {
-        return GetOrCreate(ServiceCatalogCacheKey, "Data/services.json", () => ServiceCatalog.Load(_environment.ContentRootPath));
+        return GetOrCreate(ServiceCatalogCacheKey, "Data/services.json", store => ServiceCatalog.Create(store.LoadServices()));
     }
 
     public TransportCatalog GetTransportCatalog()
     {
-        return GetOrCreate(TransportCatalogCacheKey, "Data/transport.json", () => TransportCatalog.Load(_environment.ContentRootPath));
+        return GetOrCreate(TransportCatalogCacheKey, "Data/transport.json", store => TransportCatalog.Create(store.LoadTransport()));
     }
 
     public IReadOnlyList<Manufacturer> GetManufacturers()
     {
-        return GetOrCreate<IReadOnlyList<Manufacturer>>(ManufacturersCacheKey, "Data/" + ManufacturerList.FileName, () => ManufacturerList.Load(_environment.ContentRootPath));
+        return GetOrCreate<IReadOnlyList<Manufacturer>>(ManufacturersCacheKey, "Data/" + ManufacturerList.FileName, store => store.LoadManufacturers());
     }
 
     public void ClearMachineCatalog()
@@ -79,11 +93,16 @@ public sealed class CatalogCache
         _outputCache.EvictByTagAsync(PageTag, CancellationToken.None).AsTask().GetAwaiter().GetResult();
     }
 
-    private T GetOrCreate<T>(string cacheKey, string dataFile, Func<T> factory)
+    private T GetOrCreate<T>(string cacheKey, string dataFile, Func<ICatalogStore, T> load)
     {
         return _cache.GetOrCreate(cacheKey, entry =>
         {
             entry.SetSlidingExpiration(CacheSlidingExpiration);
+
+            if (!ReferenceEquals(_store, _jsonStore))
+            {
+                return LoadFromDatabase(entry, load);
+            }
 
             // Data/ is not part of the deployment: it changes on the server, through
             // the admin panel or a file uploaded over FTP. Watching the file makes
@@ -98,7 +117,27 @@ public sealed class CatalogCache
                 }
             });
 
-            return factory();
+            return load(_store);
         })!;
+    }
+
+    /// <summary>
+    /// Every public page reads a catalog, the layout included, so a database that is
+    /// down would take the whole site with it. The JSON copy keeps the offer online
+    /// instead; it is held briefly so the site returns to the database by itself.
+    /// </summary>
+    private T LoadFromDatabase<T>(ICacheEntry entry, Func<ICatalogStore, T> load)
+    {
+        try
+        {
+            return load(_store);
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException { InnerException: DbException }
+            or Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException)
+        {
+            _logger.LogError(ex, "Reading the catalog from the database failed. Serving the JSON copy.");
+            entry.AbsoluteExpirationRelativeToNow = FallbackLifetime;
+            return load(_jsonStore);
+        }
     }
 }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace GamexBusinessPage.Models;
@@ -23,17 +22,9 @@ public sealed class MachineCatalog
         return Machines.FirstOrDefault(machine => string.Equals(machine.Slug, slug, StringComparison.OrdinalIgnoreCase));
     }
 
-    public static MachineCatalog Load(string contentRootPath)
+    /// <summary>Builds the catalog from its categories, given in display order.</summary>
+    public static MachineCatalog Create(IReadOnlyDictionary<string, List<MachineItem>> data)
     {
-        var jsonPath = Path.Combine(contentRootPath, "Data", "machines.json");
-        var json = File.ReadAllText(jsonPath);
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
-        var data = JsonSerializer.Deserialize<Dictionary<string, List<MachineItem>>>(json, options)
-            ?? new Dictionary<string, List<MachineItem>>();
         var categories = new List<MachineCategory>();
         var machines = new List<MachineItem>();
 
@@ -123,6 +114,10 @@ public sealed class MachineCategory
 
 public sealed class MachineItem
 {
+    /// <summary>Database key; 0 when the catalog is read from JSON or the item is new.</summary>
+    [JsonIgnore]
+    public int Id { get; set; }
+
     [JsonPropertyName("model")]
     public string? Model { get; set; }
 

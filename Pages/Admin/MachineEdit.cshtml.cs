@@ -125,6 +125,9 @@ public class MachineEditModel : PageModel
                 }
 
                 items.Remove(existing);
+
+                // Same database row, so the machine keeps its bookings.
+                newItem.Id = existing.Id;
             }
 
             if (!data.TryGetValue(categoryKey, out var targetItems))
