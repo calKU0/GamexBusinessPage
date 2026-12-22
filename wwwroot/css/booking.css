@@ -326,10 +326,6 @@ body.a11y-light-theme .fc .booking-selected .fc-event-main {
 
 /* --- Calendar on a machine's page: a compact month --- */
 
-.machine-facts {
-    margin-top: 1.25rem;
-}
-
 /* Holds the room for the calendar while its script loads, so nothing jumps. */
 #machine-calendar {
     min-height: 21rem;
