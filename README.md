@@ -54,6 +54,7 @@ The application presents:
 ### Machine bookings
 
 - `/rezerwacje`: availability calendar (month, week, day) and the booking form.
+- Every machine page has a compact month calendar that passes the picked days to the form.
 - `/rezerwacja/{token}`: the customer's booking, with cancelling, `.ics` and Google Calendar.
 - `/admin/bookings`: list and calendar with filters, sorting, notes, confirming, editing and cancelling.
 - REST API under `/api` (`Booking/BookingEndpoints.cs`); the admin part needs the panel login and an antiforgery header.

@@ -324,6 +324,60 @@ body.a11y-light-theme .fc .booking-selected .fc-event-main {
     }
 }
 
+/* --- Calendar on a machine's page: a compact month --- */
+
+.machine-facts {
+    margin-top: 1.25rem;
+}
+
+/* Holds the room for the calendar while its script loads, so nothing jumps. */
+#machine-calendar {
+    min-height: 21rem;
+}
+
+    #machine-calendar .fc-toolbar {
+        flex-direction: row;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+
+    #machine-calendar .fc-toolbar-title {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-size: 1.2rem;
+        letter-spacing: normal;
+        color: var(--concrete-100);
+    }
+
+    #machine-calendar .fc-daygrid-day {
+        cursor: pointer;
+    }
+
+    #machine-calendar .fc-daygrid-day-frame {
+        min-height: 3.1rem;
+    }
+
+    #machine-calendar .fc-daygrid-day-events {
+        min-height: 0;
+        margin: 0;
+    }
+
+    /* The legend explains the colours; words do not fit in cells this small. */
+    #machine-calendar .booking-slot .fc-event-title {
+        display: none;
+    }
+
+    #machine-calendar .booking-selected {
+        height: 0.5rem;
+        overflow: hidden;
+        font-size: 0;
+    }
+
+.machine-booking-message {
+    margin: 0.9rem 0;
+}
+
 /* --- Status, shared by the customer's page and the admin panel --- */
 
 .booking-status {

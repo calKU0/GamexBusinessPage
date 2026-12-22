@@ -162,6 +162,15 @@ public sealed class BookingApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Machine_page_shows_the_calendar_of_that_machine()
+    {
+        var html = await _client.GetStringAsync("/oferta/wypozyczenie-maszyn/jcb-4cx");
+
+        Assert.Contains("data-machine-id=\"2\"", html);
+        Assert.Contains("/rezerwacje?maszyna=jcb-4cx", html);
+    }
+
+    [Fact]
     public async Task Customer_can_open_and_cancel_with_the_link_and_the_slot_is_free_again()
     {
         var created = await (await BookAsync("2027-03-02T06:00", "2027-03-02T16:00")).Content.ReadFromJsonAsync<CreatedBooking>();

@@ -6,6 +6,7 @@
     var machine = Model.Machine!;
     var images = machine.OrderedImages;
     var descriptionParagraphs = machine.DescriptionParagraphs;
+    var canBook = BookingFeature.IsEnabled && machine.Id > 0;
 }
 
 @await Html.PartialAsync("_Breadcrumb", new List<(string, string?)>
@@ -27,10 +28,11 @@
                     {
                         <p class="machine-lead">@descriptionParagraphs[0]</p>
                     }
-                    @if (BookingFeature.IsEnabled && machine.Id > 0)
+                    @* On narrow screens the calendar ends up below the photo and the facts. *@
+                    @if (canBook)
                     {
-                        <a class="btn-gamex btn-primary-gamex mt-4" asp-page="/Reservations/Index" asp-route-maszyna="@machine.Slug">
-                            <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Sprawdź terminy i zarezerwuj
+                        <a class="btn-gamex btn-primary-gamex mt-4 d-lg-none" href="#machine-booking">
+                            <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Sprawdź wolne terminy
                         </a>
                     }
                 </header>
@@ -85,52 +87,25 @@
                                 </div>
                             </div>
                         }
+
+                        @* The calendar takes the place next to the photo, so the facts move
+                           under it and the two columns stay of similar length. *@
+                        @if (canBook)
+                        {
+                            <div class="machine-facts">
+                                <partial name="_MachineFacts" model="machine" />
+                            </div>
+                        }
                     </div>
 
                     <div class="col-lg-6">
-                        <div class="machine-detail-card">
-                            <h2 class="h5 mb-3">Podstawowe informacje</h2>
-                            <dl class="row mb-0 machine-basic-info gx-2">
-                                @if (!string.IsNullOrWhiteSpace(machine.Brand))
-                                {
-                                    <dt class="col-sm-4">Marka</dt>
-                                    <dd class="col-sm-8">@machine.Brand</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(machine.Model))
-                                {
-                                    <dt class="col-sm-4">Model</dt>
-                                    <dd class="col-sm-8">@machine.Model</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(machine.Type))
-                                {
-                                    <dt class="col-sm-4">Typ</dt>
-                                    <dd class="col-sm-8">@machine.Type</dd>
-                                }
-                                @if (machine.ProductionYear.HasValue)
-                                {
-                                    <dt class="col-sm-4">Rok produkcji</dt>
-                                    <dd class="col-sm-8">@machine.ProductionYear</dd>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(machine.Weight))
-                                {
-                                    <dt class="col-sm-4">Waga</dt>
-                                    <dd class="col-sm-8">@machine.Weight</dd>
-                                }
-                            </dl>
-                        </div>
-
-                        @if (machine.Specifications.Count > 0)
+                        @if (canBook)
                         {
-                            <section class="machine-parameters-card">
-                                <h2 class="h5 mb-3">Parametry</h2>
-                                <dl class="machine-parameters-list">
-                                    @foreach (var param in machine.Specifications)
-                                    {
-                                        <dt>@MachineCatalog.GetSpecificationDisplayName(param.Key)</dt>
-                                        <dd>@param.Value</dd>
-                                    }
-                                </dl>
-                            </section>
+                            <partial name="_MachineCalendar" model="machine" />
+                        }
+                        else
+                        {
+                            <partial name="_MachineFacts" model="machine" />
                         }
 
                         @if (machine.Equipment.Count > 0)
@@ -196,6 +171,10 @@
 }
 
 @section Styles {
+    @if (canBook)
+    {
+        <link rel="stylesheet" href="~/css/booking.css" asp-append-version="true" />
+    }
     @* Swiper is pulled in only when there is something to scroll. A machine with
        no photos, or with a single one, needs no carousel, and the CDN stylesheet
        would block rendering of every machine page. *@
@@ -206,6 +185,14 @@
 }
 
 @section Scripts {
+    @if (canBook)
+    {
+        <script src="~/lib/fullcalendar/index.global.min.js" asp-append-version="true" defer></script>
+        <script src="~/lib/fullcalendar/pl.global.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/booking-common.js" asp-append-version="true" defer></script>
+        <script src="~/js/booking-schedule.js" asp-append-version="true" defer></script>
+        <script src="~/js/machine-calendar.js" asp-append-version="true" defer></script>
+    }
     @if (images.Count > 1)
     {
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>

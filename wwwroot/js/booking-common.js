@@ -24,6 +24,11 @@ window.GamexBooking = (function () {
         return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour);
     };
 
+    /* Midnight of the current day in Poland, wherever the visitor is. */
+    var polishToday = function () {
+        return new Date(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date()) + "T00:00:00");
+    };
+
     var overlaps = function (startA, endA, startB, endB) {
         return startA < endB && startB < endA;
     };
@@ -86,6 +91,7 @@ window.GamexBooking = (function () {
         addDays: addDays,
         atHour: atHour,
         overlaps: overlaps,
+        polishToday: polishToday,
         request: request,
         showErrors: showErrors
     };

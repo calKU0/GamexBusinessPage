@@ -1,0 +1,47 @@
+@using GamexBusinessPage.Models
+@model MachineItem
+
+<div class="machine-detail-card">
+    <h2 class="h5 mb-3">Podstawowe informacje</h2>
+    <dl class="row mb-0 machine-basic-info gx-2">
+        @if (!string.IsNullOrWhiteSpace(Model.Brand))
+        {
+            <dt class="col-sm-4">Marka</dt>
+            <dd class="col-sm-8">@Model.Brand</dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Model))
+        {
+            <dt class="col-sm-4">Model</dt>
+            <dd class="col-sm-8">@Model.Model</dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Type))
+        {
+            <dt class="col-sm-4">Typ</dt>
+            <dd class="col-sm-8">@Model.Type</dd>
+        }
+        @if (Model.ProductionYear.HasValue)
+        {
+            <dt class="col-sm-4">Rok produkcji</dt>
+            <dd class="col-sm-8">@Model.ProductionYear</dd>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Weight))
+        {
+            <dt class="col-sm-4">Waga</dt>
+            <dd class="col-sm-8">@Model.Weight</dd>
+        }
+    </dl>
+</div>
+
+@if (Model.Specifications.Count > 0)
+{
+    <section class="machine-parameters-card">
+        <h2 class="h5 mb-3">Parametry</h2>
+        <dl class="machine-parameters-list">
+            @foreach (var param in Model.Specifications)
+            {
+                <dt>@MachineCatalog.GetSpecificationDisplayName(param.Key)</dt>
+                <dd>@param.Value</dd>
+            }
+        </dl>
+    </section>
+}

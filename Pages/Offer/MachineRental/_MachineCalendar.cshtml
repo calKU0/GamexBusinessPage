@@ -1,0 +1,23 @@
+@using GamexBusinessPage.Booking
+@using GamexBusinessPage.Models
+@model MachineItem
+
+<section class="machine-detail-card machine-booking" id="machine-booking"
+         data-machine-id="@Model.Id"
+         data-opening-hour="@BookingRules.OpeningHour"
+         data-closing-hour="@BookingRules.ClosingHour"
+         data-closed-day="@((int)BookingRules.ClosedDay)"
+         data-horizon-days="@BookingRules.HorizonDays">
+    <h2 class="h5 mb-3">Wolne terminy</h2>
+    <noscript><style>.machine-booking .booking-legend, #machine-calendar { display: none }</style></noscript>
+    <ul class="booking-legend" aria-label="Oznaczenia w kalendarzu">
+        <li><span class="booking-swatch booking-swatch--free"></span>Wolne</li>
+        <li><span class="booking-swatch booking-swatch--partial"></span>Część dnia</li>
+        <li><span class="booking-swatch booking-swatch--busy"></span>Zajęte</li>
+    </ul>
+    <div id="machine-calendar"></div>
+    <p class="machine-booking-message" id="machine-booking-message" role="status">Wybierz dzień albo przeciągnij po kilku.</p>
+    <a class="btn-gamex btn-primary-gamex w-100" id="machine-booking-link" asp-page="/Reservations/Index" asp-route-maszyna="@Model.Slug">
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg><span>Zarezerwuj termin</span>
+    </a>
+</section>

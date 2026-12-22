@@ -12,11 +12,13 @@
     var common = window.GamexBooking;
     var byId = function (id) { return document.getElementById(id); };
 
-    var openingHour = Number(root.dataset.openingHour);
-    var closingHour = Number(root.dataset.closingHour);
-    var closedDay = Number(root.dataset.closedDay);
-    var firstDay = new Date(root.dataset.firstDay + "T00:00:00");
-    var lastDay = new Date(root.dataset.lastDay + "T00:00:00");
+    var schedule = common.createSchedule({
+        openingHour: Number(root.dataset.openingHour),
+        closingHour: Number(root.dataset.closingHour),
+        closedDay: Number(root.dataset.closedDay),
+        firstDay: new Date(root.dataset.firstDay + "T00:00:00"),
+        lastDay: new Date(root.dataset.lastDay + "T00:00:00")
+    });
 
     var machineSelect = byId("booking-machine");
     var machineLink = byId("booking-machine-link");
@@ -30,183 +32,53 @@
     var endHour = byId("booking-end-hour");
 
     var calendar = null;
-    var busy = [];
     var period = null;
-    var loadNumber = 0;
     var checkNumber = 0;
 
-    /* ---------------------------------------------------------------- days */
-
-    var isClosed = function (day) {
-        return day.getDay() === closedDay || day < firstDay || day > lastDay;
-    };
-
-    var busyWithin = function (start, end) {
-        return busy.filter(function (item) { return common.overlaps(item.start, item.end, start, end); });
-    };
-
-    /* Free stretches of one working day, in order. */
-    var freeWithin = function (day) {
-        var cursor = common.atHour(day, openingHour);
-        var closing = common.atHour(day, closingHour);
-        var free = [];
-
-        busyWithin(cursor, closing).forEach(function (item) {
-            if (item.start > cursor) free.push({ start: cursor, end: item.start });
-            if (item.end > cursor) cursor = item.end;
-        });
-        if (cursor < closing) free.push({ start: cursor, end: closing });
-        return free;
-    };
-
-    var dayState = function (day) {
-        if (isClosed(day)) return "closed";
-        var free = freeWithin(day);
-        if (free.length === 0) return "busy";
-        return free.length === 1 && free[0].end - free[0].start === (closingHour - openingHour) * 3600000 ? "free" : "partial";
-    };
-
     /* ------------------------------------------------------------ calendar */
-
-    var stateTitles = { free: "Wolne", partial: "Część dnia", busy: "Zajęte" };
-
-    var background = function (state, start, end, allDay) {
-        return {
-            start: start,
-            end: end,
-            allDay: allDay,
-            display: "background",
-            title: stateTitles[state],
-            classNames: ["booking-slot", "booking-slot--" + state]
-        };
-    };
-
-    var buildEvents = function (view) {
-        var events = [];
-        var isMonth = view.type === "dayGridMonth";
-
-        for (var day = new Date(view.activeStart); day < view.activeEnd; day = common.addDays(day, 1)) {
-            if (isClosed(day)) continue;
-
-            if (isMonth) {
-                var slot = background(dayState(day), day, common.addDays(day, 1), true);
-                // The bar with the chosen period takes the place of the day's label.
-                if (period && common.overlaps(period.start, period.end, day, common.addDays(day, 1))) slot.title = "";
-                events.push(slot);
-                continue;
-            }
-
-            var opening = common.atHour(day, openingHour);
-            var closing = common.atHour(day, closingHour);
-            freeWithin(day).forEach(function (item) {
-                events.push(background("free", item.start, item.end, false));
-            });
-            busyWithin(opening, closing).forEach(function (item) {
-                events.push(background("busy", new Date(Math.max(item.start, opening)), new Date(Math.min(item.end, closing)), false));
-            });
-        }
-
-        if (period) {
-            events.push(isMonth
-                ? {
-                    start: common.toDate(period.start),
-                    end: common.toDate(common.addDays(period.end, 1)),
-                    allDay: true,
-                    title: "Twój termin",
-                    classNames: ["booking-selected"]
-                }
-                : { start: period.start, end: period.end, title: "Twój termin", classNames: ["booking-selected"] });
-        }
-
-        return events;
-    };
 
     var render = function () {
         if (!calendar) return;
         calendar.removeAllEventSources();
-        calendar.addEventSource(buildEvents(calendar.view));
+        calendar.addEventSource(schedule.events(calendar.view, period));
     };
 
     var load = async function () {
         if (!calendar || !machineSelect.value) return;
-        var number = ++loadNumber;
-        var view = calendar.view;
-
         try {
-            var items = await common.request(availabilityUrl(view.activeStart, view.activeEnd));
-            // A slower answer for the previous machine or month must not win.
-            if (number !== loadNumber) return;
-            busy = items.map(function (item) {
-                return { start: new Date(item.startsAt), end: new Date(item.endsAt) };
-            });
-            render();
+            if (await schedule.load(machineSelect.value, calendar.view)) render();
         } catch (error) {
-            if (number !== loadNumber) return;
             calendar.removeAllEventSources();
-            busy = [];
             showProblem("Nie udało się wczytać terminów. " + error.message);
         }
-    };
-
-    var availabilityUrl = function (start, end) {
-        return "/api/machines/" + encodeURIComponent(machineSelect.value) + "/availability?from="
-            + common.toDateTime(start) + "&to=" + common.toDateTime(end);
-    };
-
-    /* A selection in the month view covers whole days, elsewhere exact hours. */
-    var toPeriod = function (start, end, allDay) {
-        return allDay
-            ? { start: common.atHour(start, openingHour), end: common.atHour(common.addDays(end, -1), closingHour) }
-            : { start: start, end: end };
-    };
-
-    var isSelectable = function (candidate) {
-        return !isClosed(common.atHour(candidate.start, 0))
-            && !isClosed(common.atHour(candidate.end, 0))
-            && busyWithin(candidate.start, candidate.end).length === 0;
     };
 
     var createCalendar = function () {
         var isNarrow = window.matchMedia("(max-width: 575.98px)");
 
-        calendar = new FullCalendar.Calendar(byId("booking-calendar"), {
-            locale: "pl",
-            initialView: "dayGridMonth",
-            initialDate: period ? period.start : firstDay,
+        calendar = new FullCalendar.Calendar(byId("booking-calendar"), Object.assign({}, schedule.calendarOptions, {
+            initialDate: root.dataset.firstDay,
             headerToolbar: { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay" },
-            validRange: function (now) {
-                return { start: new Date(now.getFullYear(), now.getMonth(), 1), end: common.addDays(lastDay, 1) };
-            },
-            height: "auto",
-            fixedWeekCount: false,
-            navLinks: true,
             navLinkDayClick: "timeGridDay",
             allDaySlot: false,
-            slotMinTime: { hours: openingHour },
-            slotMaxTime: { hours: closingHour },
+            slotMinTime: { hours: Number(root.dataset.openingHour) },
+            slotMaxTime: { hours: Number(root.dataset.closingHour) },
             slotDuration: "01:00:00",
             slotLabelFormat: { hour: "numeric", minute: "2-digit" },
-            dayHeaderFormat: { weekday: "short" },
             views: {
                 timeGridWeek: { dayHeaderFormat: { weekday: "short", day: "numeric", month: isNarrow.matches ? undefined : "numeric" } },
                 timeGridDay: { dayHeaderFormat: { weekday: "long", day: "numeric", month: "long" } }
             },
-            buttonHints: { prev: "Poprzedni okres", next: "Następny okres" },
-            selectable: true,
             selectMirror: true,
-            longPressDelay: 350,
-            selectAllow: function (info) {
-                return isSelectable(toPeriod(info.start, info.end, info.allDay));
-            },
             select: function (info) {
-                setPeriod(toPeriod(info.start, info.end, info.allDay));
+                setPeriod(schedule.toPeriod(info.start, info.end, info.allDay));
                 calendar.unselect();
             },
             /* Runs for a tap too, which FullCalendar does not treat as a selection,
                and for days that cannot be selected, to say why. */
             dateClick: function (info) {
                 var day = common.atHour(info.date, 0);
-                var state = dayState(day);
+                var state = schedule.dayState(day);
 
                 if (info.allDay && state === "partial") {
                     calendar.changeView("timeGridDay", day);
@@ -214,21 +86,17 @@
                 }
                 if (state === "closed") {
                     availability.className = "col-12 booking-availability is-taken";
-                    availability.textContent = day.getDay() === closedDay
-                        ? "W niedzielę nie wydajemy ani nie odbieramy maszyn."
-                        : day < firstDay
-                            ? "Przez stronę rezerwujesz najwcześniej na jutro. Na dziś zadzwoń: 601 450 146."
-                            : "Tak daleko kalendarz jeszcze nie jest otwarty.";
+                    availability.textContent = schedule.closedReason(day);
                     return;
                 }
 
                 var candidate = info.allDay
-                    ? toPeriod(day, common.addDays(day, 1), true)
+                    ? schedule.toPeriod(day, common.addDays(day, 1), true)
                     : { start: info.date, end: new Date(info.date.getTime() + 3600000) };
-                if (isSelectable(candidate)) setPeriod(candidate);
+                if (schedule.isSelectable(candidate)) setPeriod(candidate);
             },
             datesSet: load
-        });
+        }));
         calendar.render();
     };
 
@@ -265,7 +133,7 @@
         if (!period || !machineSelect.value || period.end <= period.start) return;
 
         try {
-            var taken = await common.request(availabilityUrl(period.start, period.end));
+            var taken = await schedule.fetchBusy(machineSelect.value, period.start, period.end);
             if (number !== checkNumber) return;
             availability.textContent = taken.length > 0
                 ? "W tym terminie maszyna jest zajęta. Wybierz inny."
@@ -290,6 +158,22 @@
     });
 
     /* ------------------------------------------------------------- machine */
+
+    /* The calendar on a machine's page links here with the days picked there: "od"
+       and "do" for whole days, "od" alone for a day that is only partly free. */
+    var openRequested = function (from, to) {
+        var start = new Date(from + "T00:00:00");
+        var end = new Date(to + "T00:00:00");
+        if (isNaN(start) || schedule.dayState(start) === "closed") return;
+
+        if (isNaN(end)) {
+            calendar.changeView("timeGridDay", start);
+        } else if (end >= start && schedule.dayState(end) !== "closed") {
+            setPeriod(schedule.toPeriod(start, common.addDays(end, 1), true));
+        }
+        // Not smooth: the page is still loading, which can cut the animation short.
+        root.scrollIntoView({ behavior: "instant" });
+    };
 
     var showMachine = function () {
         var option = machineSelect.selectedOptions[0];
@@ -384,5 +268,7 @@
         machineSelect.focus();
     });
 
+    var requested = new URLSearchParams(location.search);
     showMachine();
+    if (calendar) openRequested(requested.get("od"), requested.get("do"));
 })();
