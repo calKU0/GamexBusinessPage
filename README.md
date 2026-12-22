@@ -21,7 +21,7 @@ The application presents:
 ### Public website
 
 - SEO-friendly, lowercase routes (e.g. `/oferta/wypozyczenie-maszyn/{slug}`, `/kontakt`).
-- Dynamic offer pages based on JSON catalogs in `Data/`.
+- Dynamic offer pages based on the catalog in SQL Server (or the JSON files in `Data/`, see [Database](#database)).
 - Machine details pages with per-machine schema data and contact preselection.
 - Dedicated pages for `Oferta`, `Transport`, `Usługi`, `Realizacje`, and `Dotacja`.
 - Generated `sitemap.xml` endpoint including static and dynamic machine URLs.
@@ -50,6 +50,55 @@ The application presents:
   - WebP conversion,
   - main image selection,
   - physical file deletion.
+
+### Machine bookings
+
+- `/rezerwacje`: availability calendar (month, week, day) and the booking form.
+- `/rezerwacja/{token}`: the customer's booking, with cancelling, `.ics` and Google Calendar.
+- `/admin/bookings`: list and calendar with filters, sorting, notes, confirming, editing and cancelling.
+- REST API under `/api` (`Booking/BookingEndpoints.cs`); the admin part needs the panel login and an antiforgery header.
+- A slot is held as soon as it is sent; the office then confirms it. A row lock per
+  machine keeps two simultaneous requests from taking the same slot.
+- E-mails go through the `OutboxEmails` table and a background worker, so a mail
+  server outage only delays them. Reminders go out 24 h before the start.
+
+## Database
+
+SQL Server is **optional**. Without `ConnectionStrings:Gamex` the site serves the JSON
+files from `Data/` and hides everything about bookings. With it, the first start creates
+the tables (EF Core migrations) and imports the JSON catalog. Every later save in the
+admin panel goes to the database and is mirrored to `Data/`, which the site falls back
+to when the database is unreachable.
+
+```json
+{
+  "ConnectionStrings": { "Gamex": "Server=...;Database=Gamex;..." },
+  "Booking": {
+    "PublicBaseUrl": "https://gamex-olkusz.pl",
+    "MailPickupDirectory": ""
+  }
+}
+```
+
+`MailPickupDirectory` is for local work: messages are written there as `.eml` files
+instead of being sent. The remaining `Booking` settings and their defaults are in
+`Booking/BookingSettings.cs`.
+
+A new migration after changing the model:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --output-dir Database/Migrations
+```
+
+### Tests
+
+They run the whole site against a temporary database on `localhost\SQLEXPRESS`; set
+`GAMEX_TEST_SQL` to use another server.
+
+```bash
+dotnet test Tests/GamexBusinessPage.Tests.csproj
+```
 
 ## Screenshots
 
